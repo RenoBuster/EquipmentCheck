@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only the parts that need neither the game nor ExileCore2 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/BuildModel.cs" Link="Shared/BuildModel.cs" />
+    <Compile Include="../Shared/Character.cs" Link="Shared/Character.cs" />
+    <Compile Include="../Shared/GemTiers.cs" Link="Shared/GemTiers.cs" />
+    <Compile Include="../Shared/Markup.cs" Link="Shared/Markup.cs" />
+    <Compile Include="../Shared/PassiveNames.cs" Link="Shared/PassiveNames.cs" />
+    <Compile Include="../Shared/Texts.cs" Link="Shared/Texts.cs" />
+    <Compile Include="../Rating/GearLogic.cs" Link="Rating/GearLogic.cs" />
+    <Compile Include="../Rating/GearWeights.cs" Link="Rating/GearWeights.cs" />
+    <Compile Include="../Rating/BuildProfile.cs" Link="Rating/BuildProfile.cs" />
+    <Compile Include="../Rating/Defences.cs" Link="Rating/Defences.cs" />
+    <Compile Include="../Rating/Resistances.cs" Link="Rating/Resistances.cs" />
+    <Compile Include="../Rating/TradeValue.cs" Link="Rating/TradeValue.cs" />
+    <Compile Include="../Check/GearCheck.cs" Link="Check/GearCheck.cs" />
+    <Compile Include="../Trade/TradeMods.cs" Link="Trade/TradeMods.cs" />
+    <Compile Include="../Trade/TradeSearch.cs" Link="Trade/TradeSearch.cs" />
+    <Compile Include="../PathOfBuilding/PobCore.cs" Link="PathOfBuilding/PobCore.cs" />
+    <Compile Include="../PathOfBuilding/PobCalculator.cs" Link="PathOfBuilding/PobCalculator.cs" />
+    <Compile Include="../PathOfBuilding/PobText.cs" Link="PathOfBuilding/PobText.cs" />
+    <Compile Include="../Overlays/PlayerStall.cs" Link="Overlays/PlayerStall.cs" />
+    <EmbeddedResource Include="../Shared/gem-tiers.json" LogicalName="gem-tiers.json" />
+    <EmbeddedResource Include="../Trade/trade-mods.json" LogicalName="trade-mods.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

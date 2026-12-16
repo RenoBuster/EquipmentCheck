@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json;
+using static PluginShared.Texts;
+
+namespace PluginShared;
+
+// Mirror of the game's .build file. It is only read, never written.
+public partial class BuildFile
+{
+    [JsonProperty("name")] public string Name = "";
+    [JsonProperty("author")] public string Author = "";
+    [JsonProperty("description")] public string Description = "";
+    [JsonProperty("ascendancy")] public string Ascendancy = "";
+    [JsonProperty("passives")] public List<PassiveEntry> Passives = [];
+    [JsonProperty("skills")] public List<SkillEntry> Skills = [];
+    [JsonProperty("inventory_slots")] public List<SlotEntry> Slots = [];
+
+    [JsonIgnore] public List<PassiveEntry> MainTree = [];
+    [JsonIgnore] public List<PassiveEntry> AscendancyPoints = [];
+    [JsonIgnore] public Dictionary<string, PassiveEntry> PassiveById = new(StringComparer.OrdinalIgnoreCase);
+    [JsonIgnore] public Dictionary<string, SkillEntry> SkillByKey = [];
+    [JsonIgnore] public Dictionary<string, List<(SkillEntry Skill, SupportEntry Support)>> SupportByKey = [];
+
+    public static BuildFile Load(string path)
+    {
+        // Generous sharing, so the game can write or delete the file at any time
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return Parse(reader.ReadToEnd());
+    }
+
+    public static BuildFile Parse(string json)
+    {
+        var build = JsonConvert.DeserializeObject<BuildFile>(json) ?? throw new InvalidDataException("File is empty");
+        build.Passives = (build.Passives ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
+        build.Skills = (build.Skills ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
+        build.Slots = (build.Slots ?? []).Where(x => !string.IsNullOrEmpty(x?.InventoryId)).ToList();
+
+        // The order in the file is the order of the steps, the start level comes first
+        build.MainTree = build.Passives.Where(x => !x.IsAscendancy).OrderBy(x => x.From).ToList();
+        build.AscendancyPoints = build.Passives.Where(x => x.IsAscendancy).OrderBy(x => x.From).ToList();
+        foreach (var list in new[] { build.MainTree, build.AscendancyPoints })
+            for (var i = 0; i < list.Count; i++)
+                list[i].Step = StepFromNote(list[i].Note) is > 0 and var nr ? nr : i + 1;
+
+        foreach (var p in build.Passives) build.PassiveById.TryAdd(p.Id, p);
+        foreach (var p in build.Passives) p.FromLevel = PassiveNames.LevelFromNote(p.Note) is > 0 and var removed ? removed : p.From;
+        for (var i = 1; i < build.Passives.Count; i++)
+            build.Passives[i].NameFromNote = PassiveNames.NextFromNote(build.Passives[i - 1].Note);
+        foreach (var s in build.Skills)
+        {
+            s.Supports = (s.Supports ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
+            build.SkillByKey.TryAdd(s.Key, s);
+            foreach (var u in s.Supports)
+            {
+                if (!build.SupportByKey.TryGetValue(u.Key, out var list)) build.SupportByKey[u.Key] = list = [];
+                list.Add((s, u));
+            }
+        }
+
+        return build;
+    }
+
+    /// <summary>A stand-in for players without a build file: the skills and supports they have socketed.</summary>
+    public static BuildFile FromGems(string name, IEnumerable<OwnedGem> gems)
+    {
+        var all = (gems ?? []).Where(g => !g.InInventory).ToList();
+        var skills = all.Where(g => g.Parent == null && !g.Key.StartsWith("supportgem")).DistinctBy(g => g.Key)
+            .Select(g => new { id = g.Key, level_interval = new[] { 1, 100 }, support_skills = all.Where(s => s.Parent == g.Key).Select(s => new { id = s.Key, level_interval = new[] { 1, 100 } }) });
+        return Parse(JsonConvert.SerializeObject(new { name, skills, passives = Array.Empty<object>(), inventory_slots = Array.Empty<object>() }));
+    }
+
+    private static int StepFromNote(string note) => StepRegex().Match(Markup.PlainText(note)) is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
+
+    [GeneratedRegex(@"^(?:Allocation )?Step #?(\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex StepRegex();
+}
+
+public abstract class LevelEntry
+{
+    [JsonProperty("level_interval")] public int[] Level;
+    [JsonProperty("additional_text")] public string Note = "";
+
+    [JsonIgnore] public int From => Level is { Length: > 0 } ? Level[0] : 1;
+    [JsonIgnore] public int To => Level is { Length: > 1 } ? Level[1] : 100;
+    public bool IsActive(int level) => level >= From && level <= To;
+    [JsonIgnore] public string Range => To >= 100 ? From <= 1 ? L("always", "immer") : L($"from level {From}", $"ab Level {From}") : $"Level {From}-{To}";
+}
+
+public class PassiveEntry : LevelEntry
+{
+    [JsonProperty("id")] public string Id = "";
+    [JsonProperty("weapon_set")] public int? WeaponSet;
+    [JsonIgnore] public int Step;
+    [JsonIgnore] public string Name;
+    [JsonIgnore] public bool IsAscendancy => Id.StartsWith("Ascendancy", StringComparison.OrdinalIgnoreCase);
+    [JsonIgnore] public string NameFromNote;
+
+    /// <summary>Real level of the point. The interval in the file often starts earlier, so the next step is visible in time.</summary>
+    [JsonIgnore] public int FromLevel;
+
+    [JsonIgnore]
+    public string LevelHint => FromLevel <= 1 ? L("planned", "geplant") : IsAscendancy
+        ? L($"trial, area level {FromLevel}", $"Prüfung, Gebietslevel {FromLevel}")
+        : L($"level {FromLevel}", $"Level {FromLevel}");
+
+    private (string Name, bool German, string Text) _display;
+
+    [JsonIgnore]
+    public string Display
+    {
+        get
+        {
+            if (_display.Text == null || _display.Name != Name || _display.German != German) _display = (Name, German, CreateDisplay());
+            return _display.Text;
+        }
+    }
+
+    private string CreateDisplay()
+    {
+        var name = !string.IsNullOrWhiteSpace(Name) ? Name : NameFromNote;
+        if (string.IsNullOrWhiteSpace(name)) return PassiveNames.Substitute(Id, Note);
+        return PassiveNames.Choice(Markup.PlainText(Note)) is { } choice && !name.Contains(choice, StringComparison.OrdinalIgnoreCase) ? $"{name}: {choice}" : name;
+    }
+
+    [JsonIgnore] public string WeaponSetText => WeaponSet is > 0 ? L($" (weapon set {WeaponSet})", $" (Waffenset {WeaponSet})") : "";
+}
+
+public abstract class GemEntry : LevelEntry
+{
+    private string _key;
+    [JsonProperty("id")] public string Id = "";
+    [JsonIgnore] public string Key => _key ??= GemKey.From(Id);
+    [JsonIgnore] public string Name;
+    [JsonIgnore] public string Display => string.IsNullOrEmpty(Name) ? GemKey.Readable(Id) : Name;
+}
+
+public class SkillEntry : GemEntry
+{
+    [JsonProperty("support_skills")] public List<SupportEntry> Supports = [];
+    [JsonIgnore] public bool IsFromAscendancy => Key.StartsWith("skillgemascendancy");
+}
+
+public class SupportEntry : GemEntry;
+
+public class SlotEntry : LevelEntry
+{
+    [JsonProperty("inventory_id")] public string InventoryId = "";
+    [JsonProperty("slot_x")] public int X;
+    [JsonProperty("unique_name")] public string UniqueName;
+
+    [JsonIgnore]
+    public string Display => InventoryId switch
+    {
+        "Weapon1" => L("Weapon", "Waffe"), "Offhand1" => L("Off hand", "Nebenhand"),
+        "Weapon2" => L("Weapon (set 2)", "Waffe (Set 2)"), "Offhand2" => L("Off hand (set 2)", "Nebenhand (Set 2)"),
+        "Helm1" => L("Helmet", "Helm"), "BodyArmour1" => L("Body armour", "Rüstung"), "Gloves1" => L("Gloves", "Handschuhe"),
+        "Boots1" => L("Boots", "Stiefel"), "Belt1" => L("Belt", "Gürtel"),
+        "Amulet1" => L("Amulet", "Amulett"), "Ring1" => L("Left ring", "Ring links"), "Ring2" => L("Right ring", "Ring rechts"),
+        "Flask1" => X == 0 ? L("Life flask", "Lebensflask") : L("Mana flask", "Manaflask"),
+        "Trinket1" => L("Charm", "Talisman") + $" {Math.Max(1, X - 1)}",
+        _ => InventoryId
+    };
+}
+
+public static partial class GemKey
+{
+    // The files mix "Items/Gem/", "Items/Gems/" and "items/Gems/": only the last part counts
+    public static string From(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return "";
+        var end = path.IndexOf('@');
+        if (end >= 0) path = path[..end];
+        return path[(path.LastIndexOf('/') + 1)..].ToLowerInvariant();
+    }
+
+    public static string Readable(string path)
+    {
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        foreach (var prefix in new[] { "SkillGemAscendancy", "SkillGem", "SupportGem" })
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { name = name[prefix.Length..]; break; }
+        name = Separator().Replace(name, " ");
+        return Regex.Replace(Regex.Replace(Regex.Replace(name, " One$", " I"), " Two$", " II"), " Three$", " III");
+    }
+
+    [GeneratedRegex("(?<=[a-z])(?=[A-Z])")]
+    private static partial Regex Separator();
+}

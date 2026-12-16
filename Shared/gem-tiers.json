@@ -1,0 +1,5205 @@
+{
+"tiers": {
+"skillgemalchemistsboon": 4,
+"skillgemancestralcry": 13,
+"skillgemancestralwarriortotem": 13,
+"skillgemarc": 5,
+"skillgemarcaneparry": 4,
+"skillgemarchmage": 14,
+"skillgemarcticarmour": 4,
+"skillgemarmourbreaker": 3,
+"skillgemarmourpiercingrounds": 1,
+"skillgemartilleryballista": 9,
+"skillgemattrition": 4,
+"skillgemballlightning": 11,
+"skillgembarkskin": 8,
+"skillgembarrage": 5,
+"skillgembarrierinvocation": 8,
+"skillgembearfuryofthemountain": 5,
+"skillgembearrampage": 11,
+"skillgemberserk": 14,
+"skillgembladeconduit": 9,
+"skillgembladeofnight": 3,
+"skillgembladeplunge": 5,
+"skillgembladevortex": 11,
+"skillgemblasphemy": 8,
+"skillgemblink": 8,
+"skillgembloodhoundsmark": 9,
+"skillgembloodhunt": 7,
+"skillgembloodiedblade": 1,
+"skillgembloodrage": 7,
+"skillgembonecage": 3,
+"skillgemboneoffering": 11,
+"skillgemboneshatter": 1,
+"skillgembonestorm": 5,
+"skillgembriarpatch": 4,
+"skillgemcastoncritical": 14,
+"skillgemcastondodge": 14,
+"skillgemcastonelementalailment": 14,
+"skillgemcastonminiondeath": 8,
+"skillgemchargedslash": 1,
+"skillgemchargedstaff": 9,
+"skillgemchargeinfusion": 14,
+"skillgemcloakofdarkness": 14,
+"skillgemclustergrenade": 13,
+"skillgemclustertrap": 13,
+"skillgemcobralash": 5,
+"skillgemcoldsnap": 3,
+"skillgemcombatfrenzy": 8,
+"skillgemcomet": 11,
+"skillgemconcussivetrap": 3,
+"skillgemcontagion": 1,
+"skillgemcontingencyplan": 11,
+"skillgemconvalescence": 4,
+"skillgemculltheweak": 3,
+"skillgemcyclone": 7,
+"skillgemdarkeffigy": 9,
+"skillgemdefiancebanner": 8,
+"skillgemdespair": 9,
+"skillgemdetonate": 9,
+"skillgemdetonatedead": 7,
+"skillgemdetonatingarrow": 9,
+"skillgemdisengage": 1,
+"skillgemdreadbanner": 14,
+"skillgemduplicity": 9,
+"skillgemearthquake": 1,
+"skillgemearthrend": 3,
+"skillgemearthshatter": 7,
+"skillgemechoingstrikes": 9,
+"skillgemeclipse": 13,
+"skillgemelectrocutingarrow": 5,
+"skillgemelectrocutiontrap": 9,
+"skillgemelementalconflux": 14,
+"skillgemelementalinvocation": 8,
+"skillgemelementalsundering": 11,
+"skillgemelementalweakness": 7,
+"skillgememberfusillade": 5,
+"skillgememergencyreload": 11,
+"skillgemenfeeble": 3,
+"skillgemengage": 1,
+"skillgementangle": 1,
+"skillgemescapeshot": 1,
+"skillgemessencedrain": 3,
+"skillgemeternalrage": 14,
+"skillgemetherealknives": 1,
+"skillgemeviscerate": 11,
+"skillgemexplosivegrenade": 1,
+"skillgemexplosiveshot": 7,
+"skillgemexplosivespear": 1,
+"skillgemeyeofwinter": 13,
+"skillgemfallingthunder": 1,
+"skillgemfangsoffrost": 3,
+"skillgemferalinvocation": 14,
+"skillgemferociousroar": 7,
+"skillgemfireball": 3,
+"skillgemfirestorm": 11,
+"skillgemfiretrap": 5,
+"skillgemflameblast": 13,
+"skillgemflamewall": 1,
+"skillgemflashgrenade": 3,
+"skillgemflickerstrike": 13,
+"skillgemforgehammer": 9,
+"skillgemfortifyingcry": 9,
+"skillgemfragmentationrounds": 1,
+"skillgemfreezingmark": 7,
+"skillgemfreezingsalvo": 3,
+"skillgemfreezingtrap": 1,
+"skillgemfrostbolt": 5,
+"skillgemfrostbomb": 1,
+"skillgemfrostdarts": 3,
+"skillgemfrostwall": 9,
+"skillgemfrozenlocus": 1,
+"skillgemfuriousslam": 1,
+"skillgemgalvanicshards": 9,
+"skillgemgasarrow": 7,
+"skillgemgasgrenade": 5,
+"skillgemgatheringstorm": 13,
+"skillgemghostdance": 4,
+"skillgemglacialbolt": 7,
+"skillgemglacialcascade": 1,
+"skillgemglaciallance": 7,
+"skillgemgladiatorsprowess": 9,
+"skillgemgrimbargain": 8,
+"skillgemgrimfeast": 4,
+"skillgemhaemorrhage": 3,
+"skillgemhailstormrounds": 11,
+"skillgemhammerofthegods": 13,
+"skillgemhandofchayula": 9,
+"skillgemheraldofash": 4,
+"skillgemheraldofblood": 4,
+"skillgemheraldofice": 4,
+"skillgemheraldofplague": 8,
+"skillgemheraldofthunder": 4,
+"skillgemhexblast": 11,
+"skillgemhighvelocityrounds": 3,
+"skillgemicenova": 1,
+"skillgemiceshards": 5,
+"skillgemiceshot": 5,
+"skillgemicestrike": 5,
+"skillgemicetippedarrows": 9,
+"skillgemincendiaryshot": 3,
+"skillgemincinerate": 9,
+"skillgeminfernalcry": 3,
+"skillgemintimidate": 3,
+"skillgemironward": 4,
+"skillgemjaggededge": 4,
+"skillgemkillingpalm": 1,
+"skillgemleapslam": 7,
+"skillgemlightningarrow": 1,
+"skillgemlightningconduit": 13,
+"skillgemlightningrod": 1,
+"skillgemlightningspear": 3,
+"skillgemlightningwarp": 9,
+"skillgemlingeringillusion": 8,
+"skillgemlivingbombplayer": 3,
+"skillgemlunarassault": 1,
+"skillgemmagmabarrier": 4,
+"skillgemmagneticsalvo": 13,
+"skillgemmanaremnants": 4,
+"skillgemmanatempest": 7,
+"skillgemmantraofdestruction": 9,
+"skillgemmiragearcher": 8,
+"skillgemmoltenblast": 5,
+"skillgemmoltenforge": 1,
+"skillgemmortarcannon": 11,
+"skillgemnightmare": 13,
+"skillgemnulltrap": 11,
+"skillgemoilbarrage": 9,
+"skillgemoilgrenade": 9,
+"skillgemorbofstorms": 5,
+"skillgemoverwhelmingpresence": 8,
+"skillgempainoffering": 5,
+"skillgemperfectstrike": 5,
+"skillgemperforate": 5,
+"skillgempermafrostbolts": 1,
+"skillgempestilentvolley": 3,
+"skillgemplaguebearer": 4,
+"skillgemplasmablast": 13,
+"skillgempoisonburstarrow": 1,
+"skillgempoisontrap": 7,
+"skillgemprimalstrikes": 9,
+"skillgemprofaneritual": 7,
+"skillgemragingspirits": 4,
+"skillgemrainofarrows": 9,
+"skillgemrainofsteel": 13,
+"skillgemraisezombie": 5,
+"skillgemrake": 3,
+"skillgemrapidassault": 5,
+"skillgemrapidshot": 5,
+"skillgemravenousswarm": 4,
+"skillgemreapersinvocation": 14,
+"skillgemrendingdash": 5,
+"skillgemresonatingshield": 5,
+"skillgemrhoamount": 14,
+"skillgemripwireballista": 7,
+"skillgemrollingmagma": 3,
+"skillgemrollingslam": 1,
+"skillgemsacrifice": 14,
+"skillgemsandblast": 13,
+"skillgemsandscour": 1,
+"skillgemsavagefury": 4,
+"skillgemscavengedplating": 4,
+"skillgemscrapcollector": 4,
+"skillgemseethingmetal": 4,
+"skillgemseismiccry": 11,
+"skillgemshadowassault": 5,
+"skillgemshadowextraction": 7,
+"skillgemshardscavenger": 8,
+"skillgemshatteringpalm": 11,
+"skillgemshieldcharge": 3,
+"skillgemshieldwall": 7,
+"skillgemshockandawe": 13,
+"skillgemshockburstrounds": 5,
+"skillgemshockchainarrow": 11,
+"skillgemshockwavetotem": 3,
+"skillgemshroud": 1,
+"skillgemsiegecascade": 13,
+"skillgemsiphonelements": 8,
+"skillgemsiphoningstrike": 7,
+"skillgemskeletalarsonist": 3,
+"skillgemskeletalbrute": 13,
+"skillgemskeletalcleric": 13,
+"skillgemskeletalfrostmage": 5,
+"skillgemskeletalreaver": 9,
+"skillgemskeletalsniper": 1,
+"skillgemskeletalstormmage": 11,
+"skillgemskewer": 7,
+"skillgemslicingwinds": 7,
+"skillgemsnipe": 3,
+"skillgemsnipersmark": 7,
+"skillgemsoulextraction": 11,
+"skillgemsouloffering": 13,
+"skillgemspark": 1,
+"skillgemspearfield": 5,
+"skillgemspearofsolaris": 13,
+"skillgemspelltotem": 7,
+"skillgemspiralvolley": 13,
+"skillgemspiritsofsolerai": 4,
+"skillgemstaggeringpalm": 3,
+"skillgemstampede": 11,
+"skillgemstormblastbolts": 11,
+"skillgemstormcallerarrow": 3,
+"skillgemstormlance": 5,
+"skillgemstormwave": 7,
+"skillgemsunder": 9,
+"skillgemsuperchargedslam": 11,
+"skillgemtamebeast": 7,
+"skillgemtempestbell": 3,
+"skillgemtempestflurry": 5,
+"skillgemtemporalchains": 7,
+"skillgemthrashingvines": 9,
+"skillgemthunderousleap": 9,
+"skillgemthunderstorm": 5,
+"skillgemtimeofneed": 8,
+"skillgemtornado": 11,
+"skillgemtornadoshot": 11,
+"skillgemtoxicdomain": 13,
+"skillgemtoxicgrowth": 5,
+"skillgemtrailofcaltrops": 8,
+"skillgemtrinity": 14,
+"skillgemtwister": 1,
+"skillgemunearth": 1,
+"skillgemvaultingimpact": 5,
+"skillgemvinearrow": 3,
+"skillgemvipersbite": 9,
+"skillgemviperstrike": 1,
+"skillgemvolcanicfissure": 7,
+"skillgemvolcano": 1,
+"skillgemvoltaicgrenade": 7,
+"skillgemvoltaicmark": 7,
+"skillgemvulnerability": 7,
+"skillgemwalkingcalamity": 13,
+"skillgemwarbanner": 4,
+"skillgemwaveoffrost": 7,
+"skillgemweavertrap": 13,
+"skillgemwhirlingassault": 11,
+"skillgemwhirlingblades": 7,
+"skillgemwhirlingslash": 1,
+"skillgemwhirlwindlance": 11,
+"skillgemwhispersofthedamned": 5,
+"skillgemwindblast": 3,
+"skillgemwinddancer": 4,
+"skillgemwindserpentsfury": 13,
+"skillgemwingblast": 3,
+"skillgemwitheringpresence": 4,
+"skillgemwolfarctichowl": 5,
+"skillgemwolfcrossslash": 7,
+"skillgemwolflunarblessing": 13,
+"skillgemwolfpack": 8,
+"skillgemwolfpounce": 3,
+"skillgemworldcutter": 11,
+"skillgemwyverndevour": 5,
+"skillgemwyvernflamebreath": 13,
+"supportgemabidinghex": 2,
+"supportgemablation": 3,
+"supportgemacceleration": 1,
+"supportgemaccelerationtwo": 4,
+"supportgemacrimony": 2,
+"supportgemadditionalremnant": 2,
+"supportgemadditionalremnanttwo": 4,
+"supportgemadhere": 2,
+"supportgemadheretwo": 3,
+"supportgemadvancingstorm": 4,
+"supportgemaftershock": 2,
+"supportgemaftershocktwo": 4,
+"supportgemalignment": 3,
+"supportgemalignmenttwo": 4,
+"supportgemambrosia": 2,
+"supportgemambrosiatwo": 3,
+"supportgemambush": 1,
+"supportgemammoconservation": 2,
+"supportgemammoconservationthree": 5,
+"supportgemammoconservationtwo": 4,
+"supportgemamplification": 2,
+"supportgemancestraladvantage": 3,
+"supportgemancestralcall": 4,
+"supportgemancestralcalltwo": 5,
+"supportgemancestralurgency": 2,
+"supportgemancestralurgencytwo": 3,
+"supportgemarcanesurge": 1,
+"supportgemarcanetempo": 1,
+"supportgemarcanetempothree": 5,
+"supportgemarcanetempotwo": 4,
+"supportgemarmourexplosion": 1,
+"supportgemarmourimplosion": 3,
+"supportgemastralprojection": 3,
+"supportgematmosphericmana": 5,
+"supportgembarbs": 3,
+"supportgembarbstwo": 5,
+"supportgembattershout": 1,
+"supportgembeguilingshades": 3,
+"supportgembehead": 2,
+"supportgembeheadtwo": 3,
+"supportgembidding": 2,
+"supportgembiddingthree": 5,
+"supportgembiddingtwo": 4,
+"supportgembitingfrost": 3,
+"supportgembitingfrosttwo": 5,
+"supportgembladeeruption": 1,
+"supportgemblazingcritical": 4,
+"supportgemblind": 2,
+"supportgemblindtwo": 5,
+"supportgembloodrage": 2,
+"supportgembloodreave": 4,
+"supportgembludgeon": 3,
+"supportgemboneshrapnel": 2,
+"supportgembounty": 2,
+"supportgembrambleslam": 5,
+"supportgembreakingpin": 1,
+"supportgembrink": 1,
+"supportgembrinktwo": 3,
+"supportgembrittlearmour": 3,
+"supportgembrutality": 1,
+"supportgembrutalitythree": 5,
+"supportgembrutalitytwo": 2,
+"supportgembullseye": 1,
+"supportgembullseyetwo": 3,
+"supportgemburgeon": 1,
+"supportgemburgeontwo": 4,
+"supportgemburninginscription": 4,
+"supportgemburstingplague": 2,
+"supportgemcadence": 2,
+"supportgemcalculatedtraps": 4,
+"supportgemcaltrops": 3,
+"supportgemcannibalism": 3,
+"supportgemcannibalismtwo": 4,
+"supportgemcapacitor": 3,
+"supportgemcatalysingelements": 5,
+"supportgemchain": 1,
+"supportgemchainreaction": 3,
+"supportgemchainthree": 5,
+"supportgemchaintwo": 2,
+"supportgemchaosinfusion": 3,
+"supportgemchaosmastery": 5,
+"supportgemchaoticfreeze": 3,
+"supportgemchargedmark": 5,
+"supportgemchargedshots": 3,
+"supportgemchargedshotstwo": 5,
+"supportgemclarity": 1,
+"supportgemclaritytwo": 4,
+"supportgemclash": 3,
+"supportgemcleavingstance": 3,
+"supportgemclosecombat": 3,
+"supportgemclosecombattwo": 5,
+"supportgemcloudofvipers": 3,
+"supportgemcoldexposure": 4,
+"supportgemcoldinfusion": 1,
+"supportgemcoldinhibitor": 4,
+"supportgemcoldmastery": 5,
+"supportgemcombofinisher": 1,
+"supportgemcombofinishertwo": 3,
+"supportgemcombustion": 3,
+"supportgemcomorbidity": 1,
+"supportgemconceal": 1,
+"supportgemconcentratedeffect": 1,
+"supportgemconcoct": 2,
+"supportgemconcocttwo": 4,
+"supportgemconcussivespells": 4,
+"supportgemconduction": 1,
+"supportgemconsideredcasting": 2,
+"supportgemcontrolleddestruction": 1,
+"supportgemcontrolledhazard": 4,
+"supportgemcoolheaded": 3,
+"supportgemcorpseconservation": 3,
+"supportgemcorrosion": 1,
+"supportgemcorruptingcry": 3,
+"supportgemcorruptingcrytwo": 5,
+"supportgemcoursingcurrent": 2,
+"supportgemcrater": 2,
+"supportgemcrazedminions": 4,
+"supportgemcrazedminionstwo": 4,
+"supportgemcreepingchill": 1,
+"supportgemcrescendo": 1,
+"supportgemcrescendothree": 5,
+"supportgemcrescendotwo": 4,
+"supportgemcrystallineshards": 1,
+"supportgemcullingstrike": 4,
+"supportgemcullingstriketwo": 5,
+"supportgemculmination": 3,
+"supportgemculminationtwo": 5,
+"supportgemcursedground": 3,
+"supportgemdansemacabre": 2,
+"supportgemdarktorture": 5,
+"supportgemdeadlycurrent": 1,
+"supportgemdeadlyheralds": 3,
+"supportgemdeadlypoison": 2,
+"supportgemdeadlypoisontwo": 4,
+"supportgemdeadlyresolve": 3,
+"supportgemdeatheater": 4,
+"supportgemdeathmarch": 2,
+"supportgemdecay": 3,
+"supportgemdecayinghex": 3,
+"supportgemdeceleration": 1,
+"supportgemdecelerationtwo": 3,
+"supportgemdeepcuts": 3,
+"supportgemdeepcutstwo": 5,
+"supportgemdeepfreeze": 1,
+"supportgemdefensivestance": 2,
+"supportgemdefy": 2,
+"supportgemdefytwo": 5,
+"supportgemdelayedgratification": 2,
+"supportgemdelayedreaction": 4,
+"supportgemdeliberation": 3,
+"supportgemdemolisher": 1,
+"supportgemdemolishertwo": 3,
+"supportgemderange": 4,
+"supportgemdirestrike": 2,
+"supportgemdirestriketwo": 4,
+"supportgemdismember": 1,
+"supportgemdismembertwo": 3,
+"supportgemdissipate": 2,
+"supportgemdissipatetwo": 3,
+"supportgemdomain": 2,
+"supportgemdomaintwo": 5,
+"supportgemdoublebarrel": 1,
+"supportgemdoublebarrelthree": 5,
+"supportgemdoublebarreltwo": 2,
+"supportgemdrainailments": 3,
+"supportgemdurability": 2,
+"supportgemdurabilitytwo": 4,
+"supportgemechoingcry": 4,
+"supportgemelectrocute": 2,
+"supportgemelementalarmy": 1,
+"supportgemelementaldischarge": 3,
+"supportgemelementalfocus": 3,
+"supportgemelementalpenetration": 2,
+"supportgemembitter": 2,
+"supportgemempoweredsparks": 2,
+"supportgemempoweredsparkstwo": 4,
+"supportgemencumbrance": 1,
+"supportgemenduringimpact": 1,
+"supportgemenduringimpacttwo": 4,
+"supportgemenergyretention": 3,
+"supportgemenormity": 4,
+"supportgemenragedwarcry": 4,
+"supportgemenragedwarcrytwo": 5,
+"supportgemerodingsands": 1,
+"supportgemescalatingtotems": 3,
+"supportgemessenceharvest": 3,
+"supportgemeternalflame": 1,
+"supportgemeternalflamethree": 4,
+"supportgemeternalflametwo": 3,
+"supportgemeternalmark": 3,
+"supportgemexcision": 3,
+"supportgemexecute": 1,
+"supportgemexecutethree": 5,
+"supportgemexecutetwo": 4,
+"supportgemexpand": 5,
+"supportgemexpanse": 1,
+"supportgemexpedite": 2,
+"supportgemexpeditetwo": 4,
+"supportgemexploitweakness": 2,
+"supportgemexplosivegrowth": 2,
+"supportgemexplosivegrowthtwo": 5,
+"supportgemexplosiveretreat": 2,
+"supportgemexposingcry": 4,
+"supportgemextraction": 3,
+"supportgemfantheflames": 2,
+"supportgemfantheflamestwo": 4,
+"supportgemfastforward": 1,
+"supportgemfastforwardtwo": 3,
+"supportgemfeedingfrenzy": 3,
+"supportgemfeedingfrenzytwo": 4,
+"supportgemfierydeath": 2,
+"supportgemfigurehead": 5,
+"supportgemfireancestralboost": 4,
+"supportgemfireexposure": 4,
+"supportgemfireinfusion": 1,
+"supportgemfireinhibitor": 4,
+"supportgemfiremastery": 5,
+"supportgemfistofwar": 1,
+"supportgemfistofwarthree": 5,
+"supportgemfistofwartwo": 3,
+"supportgemfluke": 3,
+"supportgemfocusedcurse": 2,
+"supportgemfontofanger": 1,
+"supportgemfontofblood": 2,
+"supportgemfontofmana": 2,
+"supportgemfork": 3,
+"supportgemfortress": 1,
+"supportgemfortresstwo": 3,
+"supportgemfreshclip": 2,
+"supportgemfreshcliptwo": 4,
+"supportgemfrostfire": 3,
+"supportgemfrostnexus": 2,
+"supportgemfrozenspite": 2,
+"supportgemgalvanisingblades": 1,
+"supportgemgalvanisingbladestwo": 3,
+"supportgemgambleshot": 3,
+"supportgemglaciation": 2,
+"supportgemglacier": 2,
+"supportgemgloriouscarnage": 1,
+"supportgemgorge": 2,
+"supportgemgouge": 2,
+"supportgemgroundingrod": 3,
+"supportgemgrowingstorms": 4,
+"supportgemhaemocrystals": 2,
+"supportgemhardytotems": 2,
+"supportgemhardytotemstwo": 4,
+"supportgemheavyswing": 4,
+"supportgemheft": 5,
+"supportgemheightenedcurse": 5,
+"supportgemherbalism": 2,
+"supportgemherbalismtwo": 4,
+"supportgemhexbloom": 2,
+"supportgemhitandrun": 4,
+"supportgemholydescent": 5,
+"supportgemhourglass": 1,
+"supportgemicebite": 1,
+"supportgemicebitetwo": 3,
+"supportgemicicle": 2,
+"supportgemignition": 1,
+"supportgemignitionthree": 5,
+"supportgemignitiontwo": 3,
+"supportgemimmolate": 3,
+"supportgemimpactshockwave": 1,
+"supportgemimpale": 4,
+"supportgemimpalingblade": 1,
+"supportgemimpalingbladethree": 5,
+"supportgemimpalingbladetwo": 3,
+"supportgemimpendingdoom": 1,
+"supportgemimpendingdoomtwo": 1,
+"supportgemimpetus": 2,
+"supportgemimpetustwo": 4,
+"supportgeminfernalempowerment": 1,
+"supportgeminfernallegion": 2,
+"supportgeminfernallegiontwo": 5,
+"supportgeminfusioninhibitor": 2,
+"supportgemingenuity": 3,
+"supportgemingenuitytwo": 4,
+"supportgeminhibitor": 2,
+"supportgeminnerrage": 5,
+"supportgeminnervate": 1,
+"supportgeminspiration": 1,
+"supportgeminspirationtwo": 4,
+"supportgemintenseagony": 2,
+"supportgeminterlude": 3,
+"supportgeminterludetwo": 5,
+"supportgemjaggedground": 2,
+"supportgemjaggedgroundtwo": 5,
+"supportgemlastgasp": 1,
+"supportgemlastingshock": 2,
+"supportgemlifedrain": 1,
+"supportgemlifetap": 2,
+"supportgemlifethief": 2,
+"supportgemlifethiefthree": 5,
+"supportgemlifethieftwo": 3,
+"supportgemlightningexposure": 4,
+"supportgemlightninginfusion": 1,
+"supportgemlightninginhibitor": 4,
+"supportgemlightningmastery": 5,
+"supportgemlivinglightning": 2,
+"supportgemlivinglightningtwo": 4,
+"supportgemlongfuse": 4,
+"supportgemlongfusetwo": 5,
+"supportgemlongshot": 2,
+"supportgemlongshottwo": 3,
+"supportgemloyalty": 2,
+"supportgemlunarbombardment": 2,
+"supportgemmagnifiedeffect": 1,
+"supportgemmagnifiedeffecttwo": 3,
+"supportgemmaim": 2,
+"supportgemmanaflare": 2,
+"supportgemmarkofsiphoning": 1,
+"supportgemmarkofsiphoningtwo": 4,
+"supportgemmartialtempo": 1,
+"supportgemmartialtempotwo": 4,
+"supportgemmeatshield": 1,
+"supportgemmeatshieldtwo": 3,
+"supportgemminioninstability": 2,
+"supportgemminionmastery": 5,
+"supportgemminionmeleesplash": 2,
+"supportgemminionmeleesplashtwo": 5,
+"supportgemminionpact": 1,
+"supportgemminionpacttwo": 4,
+"supportgemmobility": 3,
+"supportgemmomentum": 2,
+"supportgemmultitrap": 4,
+"supportgemmuster": 3,
+"supportgemmysticism": 2,
+"supportgemmysticismtwo": 4,
+"supportgemneuraloverload": 3,
+"supportgemnimblereload": 4,
+"supportgemnovaprojectiles": 2,
+"supportgemnovaprojectilestwo": 4,
+"supportgemopeningmove": 1,
+"supportgemopenwound": 1,
+"supportgemopenwoundtwo": 5,
+"supportgemoverabundance": 1,
+"supportgemoverabundancetwo": 4,
+"supportgemoverchannel": 2,
+"supportgemovercharge": 4,
+"supportgemoverpower": 2,
+"supportgemoverpoweringfury": 3,
+"supportgemoverpowerthree": 5,
+"supportgemoverpowertwo": 4,
+"supportgempayload": 4,
+"supportgemperfectedendurance": 4,
+"supportgemperfection": 4,
+"supportgemperpetualcharge": 1,
+"supportgempersistence": 1,
+"supportgempersistencetwo": 3,
+"supportgemphysicalmastery": 5,
+"supportgempierce": 1,
+"supportgempiercethree": 5,
+"supportgempiercetwo": 3,
+"supportgempin": 1,
+"supportgempinned": 2,
+"supportgemplannedfuse": 5,
+"supportgempoisonspores": 3,
+"supportgempracticalmagic": 3,
+"supportgempracticedcombo": 3,
+"supportgemprecision": 1,
+"supportgemprecisiontwo": 4,
+"supportgemprimalarmament": 1,
+"supportgemprimalarmamentthree": 5,
+"supportgemprimalarmamenttwo": 2,
+"supportgemprofanity": 1,
+"supportgemprofanitytwo": 5,
+"supportgemprofusion": 1,
+"supportgemprofusiontwo": 5,
+"supportgemprolongedelectrocution": 3,
+"supportgempunchthrough": 3,
+"supportgempuppetmaster": 2,
+"supportgempuppetmastertwo": 4,
+"supportgempursuit": 1,
+"supportgempursuitthree": 5,
+"supportgempursuittwo": 3,
+"supportgemquench": 1,
+"supportgemquillburst": 3,
+"supportgemrage": 1,
+"supportgemrageforged": 4,
+"supportgemrageforgedtwo": 5,
+"supportgemragethree": 5,
+"supportgemragetwo": 4,
+"supportgemragingcry": 2,
+"supportgemrearm": 1,
+"supportgemrearmtwo": 5,
+"supportgemrefraction": 2,
+"supportgemrefractionthree": 5,
+"supportgemrefractiontwo": 3,
+"supportgemreprieve": 3,
+"supportgemresilientshades": 2,
+"supportgemresilientshadestwo": 5,
+"supportgemretaliate": 2,
+"supportgemretaliatetwo": 4,
+"supportgemretort": 2,
+"supportgemretreat": 1,
+"supportgemretreatthree": 5,
+"supportgemretreattwo": 3,
+"supportgemricochet": 2,
+"supportgemricochettwo": 4,
+"supportgemrip": 3,
+"supportgemrisingtempest": 2,
+"supportgemritualisticcurse": 3,
+"supportgemrupture": 3,
+"supportgemsacrificiallamb": 1,
+"supportgemsacrificiallambtwo": 3,
+"supportgemsalvo": 3,
+"supportgemsandcoated": 4,
+"supportgemsandstorm": 2,
+"supportgemscattershot": 1,
+"supportgemscattershottwo": 2,
+"supportgemsearingflame": 2,
+"supportgemsearingflamethree": 4,
+"supportgemsearingflametwo": 3,
+"supportgemsecondwind": 2,
+"supportgemsecondwindthree": 5,
+"supportgemsecondwindtwo": 4,
+"supportgemsharpenedblades": 2,
+"supportgemshatteringparry": 1,
+"supportgemshockingleap": 2,
+"supportgemshockingrift": 3,
+"supportgemsingleout": 2,
+"supportgemsingleouttwo": 4,
+"supportgemsittingduck": 3,
+"supportgemskitterbots": 5,
+"supportgemskitteringstone": 2,
+"supportgemskitteringstonetwo": 4,
+"supportgemslamaftershocks": 2,
+"supportgemsouldrain": 3,
+"supportgemsoulthief": 2,
+"supportgemspectralstaggershot": 5,
+"supportgemspectraltwinshot": 5,
+"supportgemspectralvolley": 4,
+"supportgemspellcascade": 1,
+"supportgemspellecho": 2,
+"supportgemsplinteringice": 1,
+"supportgemsplinteringtotem": 3,
+"supportgemsplinteringtotemtwo": 5,
+"supportgemstaticshocks": 3,
+"supportgemsteadfast": 1,
+"supportgemsteadfasttwo": 3,
+"supportgemstoicism": 3,
+"supportgemstoicismtwo": 5,
+"supportgemstompingground": 1,
+"supportgemstormfire": 3,
+"supportgemstreamlinedrounds": 3,
+"supportgemstripaway": 2,
+"supportgemstronghearted": 3,
+"supportgemstunforged": 1,
+"supportgemsuffuse": 2,
+"supportgemsupercritical": 3,
+"supportgemswiftaffliction": 1,
+"supportgemswiftafflictionthree": 5,
+"supportgemswiftafflictiontwo": 3,
+"supportgemtear": 3,
+"supportgemthornskin": 2,
+"supportgemthornskintwo": 4,
+"supportgemthrillofthekill": 1,
+"supportgemthrillofthekilltwo": 3,
+"supportgemtireless": 1,
+"supportgemtwofold": 2,
+"supportgemunleash": 1,
+"supportgemunstableground": 1,
+"supportgemupheaval": 1,
+"supportgemupheavaltwo": 5,
+"supportgemvampirism": 1,
+"supportgemvanguard": 1,
+"supportgemvanguardtwo": 3,
+"supportgemverglas": 3,
+"supportgemvitality": 1,
+"supportgemvitalitytwo": 4,
+"supportgemvolatileshades": 1,
+"supportgemvolcaniceruption": 2,
+"supportgemvolt": 2,
+"supportgemwarmblooded": 3,
+"supportgemwastinghex": 3,
+"supportgemwildfire": 2,
+"supportgemwildshards": 3,
+"supportgemwildshardstwo": 5,
+"supportgemwindblades": 5,
+"supportgemwindowofopportunity": 1,
+"supportgemwindowofopportunitytwo": 5,
+"supportgemwitheringtouch": 1,
+"supportgemzenith": 1,
+"supportgemzenithtwo": 3
+},
+"predecessors": {
+"supportgemadditionalremnanttwo": "supportgemadditionalremnant",
+"supportgemadheretwo": "supportgemadhere",
+"supportgemaftershocktwo": "supportgemaftershock",
+"supportgemalignmenttwo": "supportgemalignment",
+"supportgemambrosiatwo": "supportgemambrosia",
+"supportgemammoconservationtwo": "supportgemammoconservation",
+"supportgemancestralcalltwo": "supportgemancestralcall",
+"supportgemancestralurgencytwo": "supportgemancestralurgency",
+"supportgemarcanetempotwo": "supportgemarcanetempo",
+"supportgembarbstwo": "supportgembarbs",
+"supportgembeheadtwo": "supportgembehead",
+"supportgembiddingtwo": "supportgembidding",
+"supportgembitingfrosttwo": "supportgembitingfrost",
+"supportgembrinktwo": "supportgembrink",
+"supportgembrutalitytwo": "supportgembrutality",
+"supportgembullseyetwo": "supportgembullseye",
+"supportgemburgeontwo": "supportgemburgeon",
+"supportgemcannibalismtwo": "supportgemcannibalism",
+"supportgemchaintwo": "supportgemchain",
+"supportgemchargedshotstwo": "supportgemchargedshots",
+"supportgemclaritytwo": "supportgemclarity",
+"supportgemclosecombattwo": "supportgemclosecombat",
+"supportgemcombofinishertwo": "supportgemcombofinisher",
+"supportgemconcocttwo": "supportgemconcoct",
+"supportgemcorruptingcrytwo": "supportgemcorruptingcry",
+"supportgemcrescendotwo": "supportgemcrescendo",
+"supportgemcullingstriketwo": "supportgemcullingstrike",
+"supportgemculminationtwo": "supportgemculmination",
+"supportgemdeadlypoisontwo": "supportgemdeadlypoison",
+"supportgemdecelerationtwo": "supportgemdeceleration",
+"supportgemdeepcutstwo": "supportgemdeepcuts",
+"supportgemdefytwo": "supportgemdefy",
+"supportgemdemolishertwo": "supportgemdemolisher",
+"supportgemdirestriketwo": "supportgemdirestrike",
+"supportgemdismembertwo": "supportgemdismember",
+"supportgemdissipatetwo": "supportgemdissipate",
+"supportgemdomaintwo": "supportgemdomain",
+"supportgemdoublebarreltwo": "supportgemdoublebarrel",
+"supportgemdurabilitytwo": "supportgemdurability",
+"supportgemenduringimpacttwo": "supportgemenduringimpact",
+"supportgemenragedwarcrytwo": "supportgemenragedwarcry",
+"supportgemeternalflametwo": "supportgemeternalflame",
+"supportgemexecutetwo": "supportgemexecute",
+"supportgemexpeditetwo": "supportgemexpedite",
+"supportgemfantheflamestwo": "supportgemfantheflames",
+"supportgemfastforwardtwo": "supportgemfastforward",
+"supportgemfeedingfrenzytwo": "supportgemfeedingfrenzy",
+"supportgemfistofwartwo": "supportgemfistofwar",
+"supportgemfortresstwo": "supportgemfortress",
+"supportgemgalvanisingbladestwo": "supportgemgalvanisingblades",
+"supportgemhardytotemstwo": "supportgemhardytotems",
+"supportgemherbalismtwo": "supportgemherbalism",
+"supportgemicebitetwo": "supportgemicebite",
+"supportgemignitiontwo": "supportgemignition",
+"supportgemimpalingbladetwo": "supportgemimpalingblade",
+"supportgemimpetustwo": "supportgemimpetus",
+"supportgeminfernallegiontwo": "supportgeminfernallegion",
+"supportgemingenuitytwo": "supportgemingenuity",
+"supportgeminspirationtwo": "supportgeminspiration",
+"supportgemlifethieftwo": "supportgemlifethief",
+"supportgemlivinglightningtwo": "supportgemlivinglightning",
+"supportgemlongfusetwo": "supportgemlongfuse",
+"supportgemlongshottwo": "supportgemlongshot",
+"supportgemmagnifiedeffecttwo": "supportgemmagnifiedeffect",
+"supportgemmarkofsiphoningtwo": "supportgemmarkofsiphoning",
+"supportgemmartialtempotwo": "supportgemmartialtempo",
+"supportgemmeatshieldtwo": "supportgemmeatshield",
+"supportgemminionmeleesplashtwo": "supportgemminionmeleesplash",
+"supportgemminionpacttwo": "supportgemminionpact",
+"supportgemmysticismtwo": "supportgemmysticism",
+"supportgemoverabundancetwo": "supportgemoverabundance",
+"supportgemoverpowertwo": "supportgemoverpower",
+"supportgempersistencetwo": "supportgempersistence",
+"supportgempiercetwo": "supportgempierce",
+"supportgemprecisiontwo": "supportgemprecision",
+"supportgemprimalarmamenttwo": "supportgemprimalarmament",
+"supportgemprofusiontwo": "supportgemprofusion",
+"supportgempuppetmastertwo": "supportgempuppetmaster",
+"supportgempursuittwo": "supportgempursuit",
+"supportgemrageforgedtwo": "supportgemrageforged",
+"supportgemragetwo": "supportgemrage",
+"supportgemrearmtwo": "supportgemrearm",
+"supportgemrefractiontwo": "supportgemrefraction",
+"supportgemresilientshadestwo": "supportgemresilientshades",
+"supportgemretaliatetwo": "supportgemretaliate",
+"supportgemretreattwo": "supportgemretreat",
+"supportgemricochettwo": "supportgemricochet",
+"supportgemsacrificiallambtwo": "supportgemsacrificiallamb",
+"supportgemscattershottwo": "supportgemscattershot",
+"supportgemsearingflametwo": "supportgemsearingflame",
+"supportgemsecondwindtwo": "supportgemsecondwind",
+"supportgemsingleouttwo": "supportgemsingleout",
+"supportgemskitteringstonetwo": "supportgemskitteringstone",
+"supportgemsplinteringtotemtwo": "supportgemsplinteringtotem",
+"supportgemsteadfasttwo": "supportgemsteadfast",
+"supportgemstoicismtwo": "supportgemstoicism",
+"supportgemswiftafflictiontwo": "supportgemswiftaffliction",
+"supportgemthornskintwo": "supportgemthornskin",
+"supportgemthrillofthekilltwo": "supportgemthrillofthekill",
+"supportgemvanguardtwo": "supportgemvanguard",
+"supportgemvitalitytwo": "supportgemvitality",
+"supportgemwildshardstwo": "supportgemwildshards",
+"supportgemwindowofopportunitytwo": "supportgemwindowofopportunity",
+"supportgemzenithtwo": "supportgemzenith"
+},
+"traits": {
+"skillgemalchemistsboon": [
+"aura",
+"buff",
+"persistent"
+],
+"skillgemancestralcry": [
+"area",
+"attack",
+"buff",
+"conditional",
+"duration",
+"fire",
+"melee",
+"nova",
+"projectile",
+"slam",
+"trigger",
+"warcry"
+],
+"skillgemancestralwarriortotem": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"meta",
+"totem"
+],
+"skillgemanchordrop": [
+"area",
+"attack",
+"duration",
+"melee",
+"slam",
+"trigger"
+],
+"skillgemancientgifts": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemanimusexchange": [
+"spell"
+],
+"skillgemanimussplinters": [
+"meta"
+],
+"skillgemarc": [
+"chaining",
+"lightning",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemarcaneparry": [
+"area",
+"attack",
+"buff",
+"duration",
+"melee",
+"persistent",
+"physical",
+"trigger"
+],
+"skillgemarchmage": [
+"buff",
+"lightning",
+"persistent"
+],
+"skillgemarchonofchayula": [
+"area",
+"attack",
+"buff",
+"chaos",
+"conditional",
+"duration",
+"physical",
+"storm",
+"sustained",
+"trigger"
+],
+"skillgemarcticarmour": [
+"buff",
+"cold",
+"persistent",
+"spell",
+"stages",
+"sustained"
+],
+"skillgemarcticcyclone": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword",
+"wind"
+],
+"skillgemarctictombplayer": [
+"area",
+"buff",
+"cold",
+"persistent",
+"spell",
+"stages",
+"trigger"
+],
+"skillgemarmourbreaker": [
+"area",
+"attack",
+"melee",
+"physical",
+"strike"
+],
+"skillgemarmourpiercingrounds": [
+"ammunition",
+"attack",
+"physical",
+"projectile"
+],
+"skillgemarohonguibloodmoon": [
+"area",
+"cold",
+"duration",
+"fragment",
+"physical",
+"projectile",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemartilleryballista": [
+"area",
+"attack",
+"duration",
+"fire",
+"projectile",
+"repeatable",
+"sustained",
+"totem"
+],
+"skillgemascendancyalignfate": [
+"buff",
+"persistent"
+],
+"skillgemascendancyancestralspirits": [
+"duration",
+"minion",
+"trigger"
+],
+"skillgemascendancyapocalypse": [
+"area",
+"buff",
+"cold",
+"conditional",
+"duration",
+"fire",
+"lightning",
+"spell",
+"storm",
+"trigger"
+],
+"skillgemascendancybleedingconcoction": [
+"area",
+"attack",
+"physical",
+"projectile",
+"no_weapon"
+],
+"skillgemascendancybloodboil": [
+"area",
+"buff",
+"duration",
+"persistent",
+"physical"
+],
+"skillgemascendancybloodofthearena": [
+"buff",
+"persistent",
+"physical"
+],
+"skillgemascendancybloodstalker": [
+"area",
+"attack",
+"duration",
+"projectile",
+"spell",
+"trigger"
+],
+"skillgemascendancycadigansmasterwork": [
+"buff",
+"persistent"
+],
+"skillgemascendancycommandsquireleapslam": [
+"area",
+"command",
+"travel"
+],
+"skillgemascendancycommandsquireshieldwall": [
+"area",
+"command"
+],
+"skillgemascendancycommandsquirewarcry": [
+"area",
+"command",
+"warcry"
+],
+"skillgemascendancycorpsebeetles": [
+"command",
+"duration",
+"minion",
+"persistent"
+],
+"skillgemascendancycovenantofbeidat": [
+"area",
+"duration",
+"physical",
+"spell"
+],
+"skillgemascendancycovenantofghorr": [
+"area",
+"duration",
+"minion",
+"spell"
+],
+"skillgemascendancycovenantofktash": [
+"area",
+"duration",
+"spell"
+],
+"skillgemascendancydarttraps": [
+"attack",
+"projectile",
+"trigger"
+],
+"skillgemascendancydemonform": [
+"buff",
+"shapeshift"
+],
+"skillgemascendancyelementalexpression": [
+"area",
+"attack",
+"chaining",
+"cold",
+"fire",
+"lightning",
+"projectile",
+"trigger"
+],
+"skillgemascendancyelementalstorm": [
+"area",
+"cold",
+"duration",
+"fire",
+"lightning",
+"orb",
+"spell",
+"trigger"
+],
+"skillgemascendancyencasedinjade": [
+"buff",
+"duration",
+"physical",
+"spell"
+],
+"skillgemascendancyexplosiveconcoction": [
+"area",
+"attack",
+"fire",
+"projectile",
+"no_weapon"
+],
+"skillgemascendancyfirespellonhit": [
+"buff",
+"fire",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemascendancyfulminatingconcoction": [
+"area",
+"attack",
+"lightning",
+"projectile",
+"no_weapon"
+],
+"skillgemascendancyhollowfocus": [
+"area",
+"attack",
+"buff",
+"duration",
+"persistent"
+],
+"skillgemascendancyhollowform": [
+"attack",
+"channelling",
+"melee",
+"meta",
+"sustained"
+],
+"skillgemascendancyhollowresonance": [
+"area",
+"attack",
+"trigger"
+],
+"skillgemascendancyinevitableagony": [
+"area",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemascendancyinfuseweapon": [
+"area",
+"attack",
+"cold",
+"duration",
+"fire",
+"lightning",
+"trigger"
+],
+"skillgemascendancyintothebreach": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemascendancyintotheshadows": [
+"area",
+"duration",
+"spell",
+"trigger"
+],
+"skillgemascendancyliferemnants": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemascendancymanifestweapon": [
+"companion",
+"minion",
+"persistent"
+],
+"skillgemascendancymeditate": [
+"channelling",
+"spell"
+],
+"skillgemascendancymiragedeadeye": [
+"buff",
+"duration",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemascendancymomentofvulnerability": [
+"area",
+"nova",
+"spell"
+],
+"skillgemascendancypoisonousconcoction": [
+"area",
+"attack",
+"duration",
+"payoff",
+"physical",
+"projectile",
+"no_weapon"
+],
+"skillgemascendancypyromanticpact": [
+"buff",
+"fire",
+"persistent"
+],
+"skillgemascendancyredbladeforge": [
+"area",
+"attack",
+"duration",
+"fire",
+"trigger"
+],
+"skillgemascendancyritualsacrifice": [
+"buff",
+"duration"
+],
+"skillgemascendancysandoftheslums": [
+"area",
+"attack",
+"duration",
+"sustained",
+"trigger"
+],
+"skillgemascendancyscapegoat": [
+"buff",
+"duration",
+"persistent",
+"trigger"
+],
+"skillgemascendancyshatteringconcoction": [
+"area",
+"attack",
+"cold",
+"projectile",
+"no_weapon"
+],
+"skillgemascendancysorceryward": [
+"buff",
+"cold",
+"fire",
+"lightning",
+"persistent",
+"spell"
+],
+"skillgemascendancysquirecompanion": [
+"companion",
+"meta",
+"minion",
+"persistent"
+],
+"skillgemascendancysummonfiredjinn": [
+"command",
+"fire",
+"minion",
+"persistent"
+],
+"skillgemascendancysummoninfernalhound": [
+"command",
+"fire",
+"minion",
+"persistent"
+],
+"skillgemascendancysummonsanddjinn": [
+"command",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemascendancysummonwaterdjinn": [
+"cold",
+"command",
+"minion",
+"persistent"
+],
+"skillgemascendancysupportingfire": [
+"minion",
+"persistent"
+],
+"skillgemascendancytemperweapon": [
+"area",
+"attack",
+"buff",
+"channelling",
+"fire",
+"melee",
+"trigger"
+],
+"skillgemascendancytemporalrift": [
+"buff",
+"persistent",
+"spell"
+],
+"skillgemascendancytimefreeze": [
+"area",
+"duration",
+"spell"
+],
+"skillgemascendancytimesnap": [
+"spell"
+],
+"skillgemascendancyunboundavatar": [
+"buff",
+"cold",
+"conditional",
+"duration",
+"fire",
+"lightning"
+],
+"skillgemascendancyvirtuousbarrier": [
+"buff",
+"persistent"
+],
+"skillgemascendancyvividstampede": [
+"area",
+"attack",
+"duration",
+"lightning",
+"trigger"
+],
+"skillgemascendancyvoidillusion": [
+"area",
+"attack",
+"buff",
+"duration",
+"persistent",
+"trigger"
+],
+"skillgemascendanymetadeadeyemarks": [
+"area",
+"buff",
+"meta",
+"persistent"
+],
+"skillgemassassinsmark": [
+"duration",
+"mark"
+],
+"skillgemattrition": [
+"buff",
+"persistent"
+],
+"skillgemazmerianswarm": [
+"buff",
+"cold",
+"duration",
+"fire",
+"lightning",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemazmerianwolf": [
+"companion",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemballlightning": [
+"area",
+"chaining",
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"spell",
+"sustained"
+],
+"skillgembarkskin": [
+"buff",
+"duration",
+"persistent"
+],
+"skillgembarrage": [
+"buff",
+"spell"
+],
+"skillgembarrierinvocation": [
+"buff",
+"invocation",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgembastionoflight": [
+"area",
+"buff",
+"duration",
+"persistent"
+],
+"skillgembatwingbrume": [
+"area",
+"attack",
+"duration",
+"melee",
+"physical",
+"storm",
+"sustained"
+],
+"skillgembearfuryofthemountain": [
+"area",
+"attack",
+"bear",
+"channelling",
+"duration",
+"fire",
+"melee",
+"shapeshift",
+"slam",
+"sustained"
+],
+"skillgembearmaul": [
+"area",
+"attack",
+"bear",
+"melee",
+"shapeshift",
+"strike"
+],
+"skillgembearrampage": [
+"area",
+"attack",
+"bear",
+"channelling",
+"melee",
+"shapeshift",
+"slam",
+"sustained",
+"travel"
+],
+"skillgembeetleswarm": [
+"command",
+"duration",
+"minion",
+"persistent"
+],
+"skillgemberserk": [
+"buff",
+"persistent"
+],
+"skillgembitterdead": [
+"area",
+"cold",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemblackpowderblitz": [
+"area",
+"buff",
+"detonator",
+"fire",
+"persistent",
+"physical",
+"travel"
+],
+"skillgembladeconduit": [
+"area",
+"attack",
+"duration",
+"lightning",
+"nova",
+"sword"
+],
+"skillgembladeofnight": [
+"area",
+"attack",
+"duration",
+"melee",
+"remnant",
+"strike",
+"trigger"
+],
+"skillgembladeplunge": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical",
+"sustained",
+"sword",
+"trigger"
+],
+"skillgembladevortex": [
+"area",
+"attack",
+"channelling",
+"duration",
+"physical",
+"sustained"
+],
+"skillgemblasphemy": [
+"area",
+"aura",
+"buff",
+"meta",
+"persistent"
+],
+"skillgemblazingglare": [
+"area",
+"fire",
+"nova",
+"spell",
+"trigger"
+],
+"skillgemblazingvortex": [
+"area",
+"attack",
+"duration",
+"physical",
+"projectile",
+"repeatable",
+"wind"
+],
+"skillgemblessingoflunaris": [
+"area",
+"buff",
+"cold",
+"duration",
+"spell",
+"trigger"
+],
+"skillgemblink": [
+"buff",
+"persistent",
+"spell",
+"travel"
+],
+"skillgemblinksandplayer": [
+"buff",
+"spell",
+"travel"
+],
+"skillgembloodharvestreservation": [
+"buff",
+"duration",
+"persistent",
+"physical"
+],
+"skillgembloodhoundsmark": [
+"area",
+"attack",
+"duration",
+"mark",
+"payoff",
+"physical",
+"trigger"
+],
+"skillgembloodhunt": [
+"area",
+"attack",
+"melee",
+"payoff",
+"physical",
+"strike"
+],
+"skillgembloodiedblade": [
+"area",
+"attack",
+"channelling",
+"melee",
+"physical",
+"strike",
+"sword"
+],
+"skillgembloodrage": [
+"buff",
+"conditional"
+],
+"skillgembloodsacrifice": [
+"buff",
+"duration"
+],
+"skillgemblueflamebracerschargedflame": [
+"area",
+"attack",
+"buff",
+"fire",
+"lightning",
+"persistent",
+"trigger"
+],
+"skillgemblueflamebracersfrostflame": [
+"buff",
+"cold",
+"duration",
+"fire",
+"persistent",
+"spell",
+"trigger"
+],
+"skillgemboneblast": [
+"area",
+"bone",
+"duration",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgembonecage": [
+"area",
+"bone",
+"duration",
+"nova",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemboneoffering": [
+"area",
+"bone",
+"buff",
+"duration",
+"minion",
+"physical"
+],
+"skillgemboneshatter": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgembonespearfield": [
+"area",
+"attack",
+"bone",
+"duration",
+"hazard",
+"melee",
+"physical",
+"sustained"
+],
+"skillgembonestorm": [
+"area",
+"bone",
+"channelling",
+"physical",
+"projectile",
+"spell"
+],
+"skillgembriarpatch": [
+"area",
+"buff",
+"duration",
+"persistent",
+"physical",
+"plant",
+"spell",
+"sustained"
+],
+"skillgembrinerotconduit": [
+"area",
+"attack",
+"chaining",
+"duration",
+"lightning",
+"melee",
+"projectile",
+"trigger"
+],
+"skillgembunkerbuster": [
+"area",
+"fire",
+"physical",
+"spell"
+],
+"skillgembyrnabastornadocold": [
+"area",
+"buff",
+"cold",
+"duration",
+"persistent",
+"spell",
+"storm",
+"sustained",
+"trigger"
+],
+"skillgembyrnabastornadolightning": [
+"area",
+"buff",
+"duration",
+"lightning",
+"persistent",
+"spell",
+"storm",
+"sustained",
+"trigger"
+],
+"skillgemcandlemakersincinerate": [
+"area",
+"channelling",
+"duration",
+"fire",
+"spell",
+"sustained"
+],
+"skillgemcastcurseonblock": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastonblock": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastoncharmuse": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastoncritical": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastondodge": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastonelementalailment": [
+"buff",
+"cold",
+"fire",
+"lightning",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastonmeleekill": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastonmeleestun": [
+"buff",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemcastonminiondeath": [
+"buff",
+"meta",
+"minion",
+"persistent",
+"trigger"
+],
+"skillgemchaosbolt": [
+"chaos",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemchaoticinfusion": [
+"area",
+"attack",
+"chaos",
+"duration",
+"trigger"
+],
+"skillgemchargedslash": [
+"area",
+"attack",
+"lightning",
+"melee",
+"projectile",
+"strike",
+"sword"
+],
+"skillgemchargedstaff": [
+"area",
+"attack",
+"buff",
+"conditional",
+"duration",
+"lightning",
+"spell"
+],
+"skillgemchargeinfusion": [
+"buff",
+"persistent"
+],
+"skillgemchayulaclone": [
+"companion",
+"meta",
+"minion",
+"persistent"
+],
+"skillgemchayulaclonebodyswap": [
+"area",
+"chaos",
+"spell",
+"travel"
+],
+"skillgemchayulasgrasp": [
+"area",
+"chaos",
+"duration",
+"hazard",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemcloakofdarkness": [
+"buff",
+"persistent"
+],
+"skillgemclustergrenade": [
+"area",
+"attack",
+"fire",
+"grenade",
+"projectile"
+],
+"skillgemclustertrap": [
+"area",
+"attack",
+"hazard",
+"physical",
+"projectile",
+"trap",
+"trigger"
+],
+"skillgemcobralash": [
+"attack",
+"chaos",
+"projectile"
+],
+"skillgemcoilingbolts": [
+"chaos",
+"physical",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemcoldsnap": [
+"area",
+"cold",
+"fire",
+"lightning",
+"payoff",
+"remnant",
+"repeatable",
+"spell"
+],
+"skillgemcombatfrenzy": [
+"buff",
+"persistent"
+],
+"skillgemcomet": [
+"area",
+"cold",
+"repeatable",
+"spell"
+],
+"skillgemconcussivetrap": [
+"area",
+"attack",
+"duration",
+"hazard",
+"payoff",
+"trap",
+"trigger",
+"wind"
+],
+"skillgemconductiverunes": [
+"area",
+"attack",
+"duration",
+"hazard",
+"lightning"
+],
+"skillgemcontagion": [
+"area",
+"chaos",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemcontingencyplan": [
+"buff",
+"duration",
+"trap"
+],
+"skillgemconvalescence": [
+"buff",
+"duration",
+"persistent",
+"spell"
+],
+"skillgemcorpsecloud": [
+"area",
+"chaos",
+"duration",
+"fire",
+"spell"
+],
+"skillgemcorpsewadecorpsecloud": [
+"area",
+"chaos",
+"duration",
+"fire",
+"spell",
+"trigger"
+],
+"skillgemcracklingpalm": [
+"area",
+"attack",
+"buff",
+"lightning",
+"persistent",
+"no_weapon"
+],
+"skillgemcrossbowrequiem": [
+"ammunition",
+"area",
+"attack",
+"cold",
+"conditional",
+"projectile"
+],
+"skillgemcrushingearth": [
+"area",
+"channelling",
+"duration",
+"physical",
+"projectile",
+"spell",
+"stages"
+],
+"skillgemcrushingfear": [
+"area",
+"attack",
+"chaos",
+"melee",
+"physical",
+"strike"
+],
+"skillgemculltheweak": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemculturalbannerezomyte": [
+"area",
+"aura",
+"buff",
+"meta",
+"persistent"
+],
+"skillgemculturalbannerkalguur": [
+"area",
+"attack",
+"buff",
+"duration",
+"hazard",
+"lightning",
+"persistent",
+"trigger"
+],
+"skillgemculturalbannerkarui": [
+"area",
+"attack",
+"buff",
+"duration",
+"melee",
+"persistent",
+"slam",
+"trigger"
+],
+"skillgemculturalbannermaraketh": [
+"area",
+"attack",
+"buff",
+"duration",
+"persistent",
+"trigger"
+],
+"skillgemculturalbannervaal": [
+"area",
+"buff",
+"duration",
+"persistent",
+"physical",
+"spell",
+"trigger"
+],
+"skillgemcurtaincall": [
+"area",
+"duration",
+"spell",
+"trigger"
+],
+"skillgemcyclone": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword",
+"wind"
+],
+"skillgemdancingmirages": [
+"buff",
+"persistent",
+"spell"
+],
+"skillgemdarkeffigy": [
+"area",
+"chaos",
+"duration",
+"projectile",
+"spell",
+"totem"
+],
+"skillgemdeadringer": [
+"companion",
+"meta",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemdefiancebanner": [
+"area",
+"aura",
+"banner",
+"buff",
+"conditional",
+"duration",
+"persistent"
+],
+"skillgemdemonmagus": [
+"companion",
+"meta",
+"minion",
+"persistent"
+],
+"skillgemdespair": [
+"area",
+"chaos",
+"curse",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemdetonate": [
+"detonator",
+"trap"
+],
+"skillgemdetonatedead": [
+"area",
+"detonator",
+"fire",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemdetonateliving": [
+"area",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemdetonateminion": [
+"area",
+"attack",
+"detonator",
+"fire"
+],
+"skillgemdetonatingarrow": [
+"area",
+"attack",
+"channelling",
+"detonator",
+"fire",
+"projectile",
+"repeatable",
+"stages"
+],
+"skillgemdiscipline": [
+"aura",
+"buff",
+"persistent"
+],
+"skillgemdisengage": [
+"area",
+"attack",
+"melee",
+"strike",
+"travel"
+],
+"skillgemdominate": [
+"area",
+"curse",
+"duration",
+"minion",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemdreadbanner": [
+"area",
+"aura",
+"banner",
+"buff",
+"conditional",
+"duration",
+"persistent"
+],
+"skillgemduplicity": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"remnant",
+"trigger"
+],
+"skillgemearthquake": [
+"area",
+"attack",
+"melee",
+"slam"
+],
+"skillgemearthrend": [
+"area",
+"attack",
+"duration",
+"melee",
+"sustained",
+"sword",
+"trigger"
+],
+"skillgemearthshatter": [
+"area",
+"attack",
+"duration",
+"melee",
+"slam"
+],
+"skillgemechoingstrikes": [
+"buff",
+"conditional",
+"spell",
+"sword"
+],
+"skillgemeclipse": [
+"buff",
+"conditional",
+"spell"
+],
+"skillgemelectrocutingarrow": [
+"area",
+"attack",
+"duration",
+"lightning",
+"projectile",
+"repeatable"
+],
+"skillgemelectrocutiontrap": [
+"area",
+"attack",
+"hazard",
+"lightning",
+"trap",
+"trigger"
+],
+"skillgemelementalconflux": [
+"buff",
+"cold",
+"duration",
+"fire",
+"lightning",
+"persistent"
+],
+"skillgemelementalinvocation": [
+"buff",
+"cold",
+"fire",
+"invocation",
+"lightning",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemelementalsundering": [
+"area",
+"attack",
+"cold",
+"fire",
+"lightning",
+"melee",
+"nova",
+"payoff"
+],
+"skillgemelementalweakness": [
+"area",
+"cold",
+"curse",
+"duration",
+"fire",
+"lightning",
+"repeatable",
+"spell"
+],
+"skillgememberfusillade": [
+"area",
+"duration",
+"fire",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgememergencyreload": [
+"buff"
+],
+"skillgemempoweredmedallion": [
+"buff",
+"channelling",
+"duration",
+"spell",
+"stages"
+],
+"skillgemenduringlegacyreservation": [
+"buff",
+"meta",
+"persistent"
+],
+"skillgemenervatingnova": [
+"area",
+"duration",
+"lightning",
+"nova",
+"repeatable",
+"spell"
+],
+"skillgemenfeeble": [
+"area",
+"curse",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemengage": [
+"area",
+"attack",
+"melee",
+"payoff",
+"strike",
+"sword"
+],
+"skillgemengulfindarknessfromhitwithchaosskills": [
+"area",
+"attack",
+"duration",
+"remnant",
+"trigger"
+],
+"skillgementangle": [
+"area",
+"duration",
+"physical",
+"plant",
+"repeatable",
+"spell",
+"sustained"
+],
+"skillgemescapeshot": [
+"area",
+"attack",
+"cold",
+"fragment",
+"projectile",
+"trigger"
+],
+"skillgemessencedrain": [
+"chaos",
+"duration",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemeternalmanatempest": [
+"buff",
+"lightning",
+"spell",
+"storm",
+"trigger"
+],
+"skillgemeternalmarch": [
+"minion",
+"spell"
+],
+"skillgemeternalrage": [
+"buff",
+"persistent"
+],
+"skillgemeternalscreams": [
+"duration",
+"physical",
+"spell",
+"trigger"
+],
+"skillgemetherealknives": [
+"attack",
+"chaos",
+"physical",
+"projectile"
+],
+"skillgemeviscerate": [
+"area",
+"attack",
+"conditional",
+"melee",
+"physical",
+"strike",
+"sword"
+],
+"skillgemexplodingpoisontoad": [
+"area",
+"attack",
+"chaos",
+"physical",
+"trigger"
+],
+"skillgemexplosivegrenade": [
+"area",
+"attack",
+"detonator",
+"fire",
+"grenade",
+"projectile"
+],
+"skillgemexplosiveshot": [
+"ammunition",
+"area",
+"attack",
+"detonator",
+"fire",
+"projectile"
+],
+"skillgemexplosivespear": [
+"area",
+"attack",
+"detonator",
+"duration",
+"fire",
+"projectile",
+"repeatable"
+],
+"skillgemexplosivetransmutation": [
+"area",
+"buff",
+"chaos",
+"cold",
+"fire",
+"lightning",
+"persistent",
+"physical",
+"spell",
+"trigger"
+],
+"skillgemexsanguinate": [
+"chaining",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemeyeofwinter": [
+"cold",
+"projectile",
+"spell"
+],
+"skillgemfallingthunder": [
+"area",
+"attack",
+"lightning",
+"melee",
+"projectile",
+"slam"
+],
+"skillgemfangsofagnar": [
+"area",
+"attack",
+"cold",
+"duration",
+"melee",
+"slam",
+"sword"
+],
+"skillgemfangsoffrost": [
+"area",
+"attack",
+"cold",
+"duration",
+"melee",
+"strike"
+],
+"skillgemfeastofflesh": [
+"area",
+"buff",
+"nova",
+"repeatable",
+"spell"
+],
+"skillgemferalinvocation": [
+"buff",
+"invocation",
+"meta",
+"persistent"
+],
+"skillgemferociousroar": [
+"area",
+"bear",
+"meta",
+"nova",
+"shapeshift",
+"warcry"
+],
+"skillgemfireball": [
+"area",
+"fire",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemfirebolt": [
+"area",
+"fire",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemfirestorm": [
+"area",
+"duration",
+"fire",
+"repeatable",
+"spell",
+"storm",
+"sustained"
+],
+"skillgemfiretrap": [
+"area",
+"attack",
+"detonator",
+"fire",
+"hazard",
+"trap",
+"trigger"
+],
+"skillgemflameblast": [
+"area",
+"channelling",
+"fire",
+"nova",
+"spell",
+"stages"
+],
+"skillgemflameeffigy": [
+"area",
+"duration",
+"fire",
+"projectile",
+"spell",
+"totem"
+],
+"skillgemflamewalker": [
+"area",
+"buff",
+"fire",
+"persistent"
+],
+"skillgemflamewall": [
+"area",
+"duration",
+"fire",
+"repeatable",
+"spell"
+],
+"skillgemflashgrenade": [
+"area",
+"attack",
+"grenade",
+"projectile"
+],
+"skillgemflickerstrike": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemforgehammer": [
+"area",
+"attack",
+"duration",
+"fire",
+"melee",
+"slam"
+],
+"skillgemfortifyingcry": [
+"area",
+"attack",
+"duration",
+"melee",
+"nova",
+"physical",
+"trigger",
+"warcry",
+"no_weapon"
+],
+"skillgemfragmentationrounds": [
+"ammunition",
+"area",
+"attack",
+"merging",
+"payoff",
+"projectile"
+],
+"skillgemfragmentsofthepast": [
+"area",
+"attack",
+"cold",
+"duration",
+"fragment",
+"projectile",
+"sustained",
+"trigger"
+],
+"skillgemfreezingmark": [
+"buff",
+"cold",
+"duration",
+"mark"
+],
+"skillgemfreezingsalvo": [
+"area",
+"attack",
+"cold",
+"projectile",
+"repeatable"
+],
+"skillgemfreezingshards": [
+"cold",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemfreezingtrap": [
+"area",
+"attack",
+"cold",
+"fragment",
+"hazard",
+"projectile",
+"trap",
+"trigger"
+],
+"skillgemfrostbolt": [
+"area",
+"cold",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemfrostbomb": [
+"area",
+"cold",
+"duration",
+"orb",
+"remnant",
+"spell"
+],
+"skillgemfrostdarts": [
+"area",
+"cold",
+"payoff",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemfrostflamenova": [
+"area",
+"cold",
+"fire",
+"nova",
+"repeatable",
+"spell"
+],
+"skillgemfrostwall": [
+"area",
+"cold",
+"duration",
+"spell"
+],
+"skillgemfrozenlocus": [
+"area",
+"attack",
+"cold",
+"duration",
+"melee"
+],
+"skillgemfulmination": [
+"aura",
+"buff",
+"lightning",
+"persistent"
+],
+"skillgemfungalterrain": [
+"area",
+"duration",
+"hazard",
+"physical",
+"spell"
+],
+"skillgemfuriousslam": [
+"area",
+"attack",
+"bear",
+"duration",
+"melee",
+"shapeshift",
+"slam"
+],
+"skillgemfuturepast": [
+"buff",
+"duration",
+"persistent"
+],
+"skillgemgalvanicfield": [
+"area",
+"buff",
+"chaining",
+"duration",
+"lightning",
+"orb",
+"spell",
+"sustained"
+],
+"skillgemgalvanicshards": [
+"ammunition",
+"attack",
+"chaining",
+"lightning",
+"merging",
+"payoff",
+"projectile"
+],
+"skillgemgasarrow": [
+"area",
+"attack",
+"chaos",
+"duration",
+"fire",
+"projectile",
+"repeatable"
+],
+"skillgemgasgrenade": [
+"area",
+"attack",
+"chaos",
+"duration",
+"fire",
+"grenade",
+"projectile"
+],
+"skillgemgatheringstorm": [
+"area",
+"attack",
+"channelling",
+"duration",
+"lightning",
+"melee",
+"travel"
+],
+"skillgemgelidpalm": [
+"area",
+"attack",
+"buff",
+"cold",
+"persistent",
+"no_weapon"
+],
+"skillgemgeminisurge": [
+"area",
+"attack",
+"cold",
+"duration",
+"fire",
+"trigger"
+],
+"skillgemgeyser": [
+"area",
+"cold",
+"duration",
+"spell",
+"sustained",
+"trigger"
+],
+"skillgemghostdance": [
+"buff",
+"persistent"
+],
+"skillgemglacialbolt": [
+"ammunition",
+"area",
+"attack",
+"cold",
+"duration",
+"projectile"
+],
+"skillgemglacialcascade": [
+"area",
+"attack",
+"cold",
+"melee",
+"payoff"
+],
+"skillgemglacialclash": [
+"area",
+"attack",
+"cold",
+"melee",
+"physical",
+"projectile",
+"slam",
+"travel"
+],
+"skillgemglaciallance": [
+"area",
+"attack",
+"cold",
+"duration",
+"projectile",
+"repeatable"
+],
+"skillgemgladiatorsprowess": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemgravenstakes": [
+"ammunition",
+"area",
+"attack",
+"physical",
+"projectile"
+],
+"skillgemgrimbargain": [
+"buff",
+"persistent"
+],
+"skillgemgrimfeast": [
+"buff",
+"minion",
+"persistent",
+"remnant",
+"spell"
+],
+"skillgemgrimpillars": [
+"area",
+"cold",
+"duration",
+"nova",
+"spell"
+],
+"skillgemguillotinedrop": [
+"area",
+"attack",
+"duration",
+"melee",
+"physical",
+"slam"
+],
+"skillgemhaemorrhage": [
+"area",
+"attack",
+"melee",
+"payoff",
+"physical",
+"strike",
+"sword"
+],
+"skillgemhailstormrounds": [
+"ammunition",
+"area",
+"attack",
+"cold",
+"projectile",
+"sustained"
+],
+"skillgemhammerofthegods": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"slam"
+],
+"skillgemhandofchayula": [
+"area",
+"attack",
+"chaos",
+"melee",
+"meta",
+"strike"
+],
+"skillgemharbingerofmadness": [
+"area",
+"buff",
+"persistent",
+"physical"
+],
+"skillgemheartofice": [
+"aura",
+"buff",
+"cold",
+"persistent",
+"spell"
+],
+"skillgemheraldofash": [
+"area",
+"attack",
+"buff",
+"fire",
+"herald",
+"persistent"
+],
+"skillgemheraldofblood": [
+"area",
+"attack",
+"buff",
+"herald",
+"payoff",
+"persistent",
+"physical"
+],
+"skillgemheraldofchayula": [
+"area",
+"attack",
+"buff",
+"chaos",
+"herald",
+"payoff",
+"persistent"
+],
+"skillgemheraldofice": [
+"area",
+"attack",
+"buff",
+"cold",
+"herald",
+"payoff",
+"persistent"
+],
+"skillgemheraldofplague": [
+"buff",
+"chaos",
+"herald",
+"persistent"
+],
+"skillgemheraldofthunder": [
+"area",
+"attack",
+"buff",
+"herald",
+"lightning",
+"payoff",
+"persistent"
+],
+"skillgemhexblast": [
+"area",
+"chaos",
+"payoff",
+"repeatable",
+"spell"
+],
+"skillgemhighvelocityrounds": [
+"ammunition",
+"attack",
+"duration",
+"payoff",
+"physical",
+"projectile"
+],
+"skillgemhisfoulemergence": [
+"area",
+"chaos",
+"duration",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemhiswinnowingflame": [
+"area",
+"fire",
+"payoff",
+"spell",
+"trigger"
+],
+"skillgemhollowshell": [
+"area",
+"buff",
+"duration",
+"nova",
+"spell"
+],
+"skillgemholyflamelink": [
+"buff",
+"duration",
+"fire",
+"link",
+"spell"
+],
+"skillgemhonourboundblade": [
+"area",
+"attack",
+"melee",
+"trigger"
+],
+"skillgemhyenacackle": [
+"companion",
+"minion",
+"pack",
+"persistent",
+"physical"
+],
+"skillgemicefragments": [
+"area",
+"attack",
+"cold",
+"fragment",
+"projectile",
+"trigger"
+],
+"skillgemicenova": [
+"area",
+"cold",
+"duration",
+"nova",
+"repeatable",
+"spell"
+],
+"skillgemiceshards": [
+"ammunition",
+"area",
+"attack",
+"cold",
+"duration",
+"hazard",
+"projectile",
+"sustained"
+],
+"skillgemiceshot": [
+"attack",
+"cold",
+"projectile",
+"repeatable"
+],
+"skillgemicestorm": [
+"area",
+"cold",
+"duration",
+"payoff",
+"repeatable",
+"spell",
+"storm",
+"sustained"
+],
+"skillgemicestrike": [
+"area",
+"attack",
+"cold",
+"melee",
+"strike"
+],
+"skillgemicetippedarrows": [
+"area",
+"attack",
+"buff",
+"cold",
+"duration",
+"fragment",
+"projectile",
+"spell",
+"trigger"
+],
+"skillgemidlehands": [
+"buff",
+"persistent"
+],
+"skillgemimpurity": [
+"aura",
+"buff",
+"chaos",
+"persistent"
+],
+"skillgemincendiaryshot": [
+"ammunition",
+"area",
+"attack",
+"fire",
+"merging",
+"projectile"
+],
+"skillgemincinerate": [
+"area",
+"channelling",
+"duration",
+"fire",
+"spell",
+"sustained"
+],
+"skillgeminfernalcry": [
+"area",
+"attack",
+"duration",
+"fire",
+"nova",
+"trigger",
+"warcry"
+],
+"skillgeminfernalstep": [
+"area",
+"attack",
+"fire",
+"melee",
+"strike",
+"sword"
+],
+"skillgemintimidate": [
+"area",
+"attack",
+"melee",
+"nova",
+"trigger",
+"warcry"
+],
+"skillgemironward": [
+"area",
+"buff",
+"nova",
+"persistent",
+"physical"
+],
+"skillgemizarosprototype": [
+"area",
+"duration",
+"nova",
+"totem"
+],
+"skillgemjaggededge": [
+"buff",
+"duration",
+"persistent"
+],
+"skillgemkillingpalm": [
+"area",
+"attack",
+"melee",
+"physical",
+"strike"
+],
+"skillgemkineticoverload": [
+"area",
+"attack",
+"channelling",
+"melee",
+"physical"
+],
+"skillgemleapslam": [
+"area",
+"attack",
+"melee",
+"payoff",
+"slam",
+"travel"
+],
+"skillgemleechbearer": [
+"area",
+"buff",
+"duration",
+"persistent",
+"physical"
+],
+"skillgemleylines": [
+"area",
+"buff",
+"persistent"
+],
+"skillgemlightlessstalker": [
+"duration",
+"minion",
+"persistent",
+"spell",
+"trigger"
+],
+"skillgemlightningarrow": [
+"area",
+"attack",
+"chaining",
+"lightning",
+"projectile",
+"repeatable"
+],
+"skillgemlightningbolt": [
+"area",
+"lightning",
+"repeatable",
+"spell"
+],
+"skillgemlightningconduit": [
+"area",
+"lightning",
+"payoff",
+"spell"
+],
+"skillgemlightningrod": [
+"area",
+"attack",
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"sustained"
+],
+"skillgemlightningspear": [
+"area",
+"attack",
+"lightning",
+"projectile",
+"repeatable"
+],
+"skillgemlightningspellonhit": [
+"buff",
+"lightning",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemlightningwarp": [
+"area",
+"duration",
+"lightning",
+"remnant",
+"repeatable",
+"spell"
+],
+"skillgemliguriumselfsacrificeplayer": [
+"buff"
+],
+"skillgemlingeringillusion": [
+"buff",
+"duration",
+"persistent",
+"remnant"
+],
+"skillgemlivingbombplayer": [
+"area",
+"duration",
+"fire",
+"remnant",
+"spell"
+],
+"skillgemlunarassault": [
+"area",
+"attack",
+"cold",
+"melee",
+"shapeshift",
+"strike",
+"wolf"
+],
+"skillgemmagmabarrier": [
+"area",
+"attack",
+"buff",
+"fire",
+"melee",
+"persistent",
+"trigger"
+],
+"skillgemmagneticsalvo": [
+"area",
+"attack",
+"lightning",
+"projectile"
+],
+"skillgemmalice": [
+"aura",
+"buff",
+"duration",
+"persistent"
+],
+"skillgemmaligarosperfection": [
+"area",
+"attack",
+"channelling",
+"physical",
+"projectile"
+],
+"skillgemmanadrain": [
+"spell"
+],
+"skillgemmanaremnants": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemmanatempest": [
+"buff",
+"lightning",
+"spell",
+"storm"
+],
+"skillgemmantraofdestruction": [
+"buff",
+"chaos",
+"conditional",
+"spell"
+],
+"skillgemmidnightstar": [
+"area",
+"buff",
+"cold",
+"duration",
+"persistent"
+],
+"skillgemmiragearcher": [
+"buff",
+"duration",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemmirrorofrefraction": [
+"buff",
+"duration",
+"persistent"
+],
+"skillgemmistraven": [
+"chaos",
+"companion",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemmoltenblast": [
+"area",
+"attack",
+"fire",
+"projectile"
+],
+"skillgemmoltencrash": [
+"area",
+"attack",
+"bear",
+"duration",
+"fire",
+"melee",
+"shapeshift",
+"slam",
+"travel"
+],
+"skillgemmoltenforge": [
+"area",
+"attack",
+"duration",
+"fire",
+"melee",
+"slam",
+"sustained",
+"trigger"
+],
+"skillgemmoltenshower": [
+"area",
+"attack",
+"fire",
+"projectile",
+"trigger"
+],
+"skillgemmortarcannon": [
+"duration",
+"grenade",
+"meta",
+"totem"
+],
+"skillgemmountainswake": [
+"area",
+"attack",
+"melee",
+"physical",
+"slam",
+"trigger"
+],
+"skillgemmountedcharge": [
+"area",
+"attack",
+"banner",
+"channelling",
+"conditional",
+"duration",
+"melee",
+"physical",
+"travel"
+],
+"skillgemnightmare": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"strike"
+],
+"skillgemnulltrap": [
+"area",
+"attack",
+"chaos",
+"duration",
+"hazard",
+"remnant",
+"trap",
+"trigger"
+],
+"skillgemoakswornflame": [
+"area",
+"buff",
+"fire",
+"persistent"
+],
+"skillgemoilbarrage": [
+"area",
+"attack",
+"channelling",
+"duration",
+"projectile",
+"shapeshift",
+"sustained",
+"wyvern"
+],
+"skillgemoilgrenade": [
+"area",
+"attack",
+"duration",
+"fire",
+"grenade",
+"projectile"
+],
+"skillgemorbofstorms": [
+"area",
+"chaining",
+"duration",
+"lightning",
+"orb",
+"remnant",
+"repeatable",
+"spell",
+"sustained"
+],
+"skillgemoverwhelmingpresence": [
+"aura",
+"buff",
+"persistent"
+],
+"skillgempainoffering": [
+"area",
+"buff",
+"duration",
+"minion"
+],
+"skillgemparry": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical"
+],
+"skillgemparrydagger": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical"
+],
+"skillgemparrysword": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical",
+"sword"
+],
+"skillgemparryswordtwohand": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical",
+"sword"
+],
+"skillgemperfectdraw": [
+"area",
+"attack",
+"channelling",
+"chaos",
+"melee",
+"sword",
+"travel"
+],
+"skillgemperfectsquall": [
+"area",
+"attack",
+"channelling",
+"duration",
+"projectile",
+"repeatable",
+"sustained",
+"wind"
+],
+"skillgemperfectstrike": [
+"area",
+"attack",
+"channelling",
+"fire",
+"melee",
+"strike"
+],
+"skillgemperforate": [
+"area",
+"attack",
+"duration",
+"melee",
+"physical",
+"strike",
+"sustained",
+"sword"
+],
+"skillgempermafrostbolts": [
+"ammunition",
+"area",
+"attack",
+"cold",
+"merging",
+"projectile"
+],
+"skillgempestilentvolley": [
+"area",
+"attack",
+"chaos",
+"duration",
+"payoff",
+"projectile"
+],
+"skillgemphantasmalarrow": [
+"area",
+"attack",
+"duration",
+"fire",
+"projectile",
+"repeatable"
+],
+"skillgempinnacleofpower": [
+"buff",
+"cold",
+"conditional",
+"duration",
+"fire",
+"lightning",
+"spell"
+],
+"skillgemplaguebearer": [
+"area",
+"buff",
+"chaos",
+"nova",
+"persistent",
+"physical"
+],
+"skillgemplasmablast": [
+"ammunition",
+"area",
+"attack",
+"channelling",
+"lightning",
+"projectile"
+],
+"skillgemplayerdefault1hmace": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefault1hsword": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemplayerdefault2hmace": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefault2hsword": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemplayerdefaultbow": [
+"attack",
+"projectile",
+"repeatable"
+],
+"skillgemplayerdefaultcrossbow": [
+"ammunition",
+"attack",
+"projectile"
+],
+"skillgemplayerdefaultdagger": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultdaggerdagger": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultgrenadelauncher": [
+"area",
+"attack",
+"duration",
+"grenade",
+"physical",
+"projectile"
+],
+"skillgemplayerdefaultmacemace": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultquarterstaff": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultspear": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultspearoffhand": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemplayerdefaultspearthrow": [
+"area",
+"attack",
+"projectile",
+"repeatable"
+],
+"skillgemplayerdefaultswordshield": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemplayerdefaultswordsword": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword"
+],
+"skillgempoisonburstarrow": [
+"area",
+"attack",
+"chaos",
+"duration",
+"projectile",
+"repeatable"
+],
+"skillgempoisontrap": [
+"area",
+"attack",
+"chaos",
+"duration",
+"fire",
+"hazard",
+"trap",
+"trigger"
+],
+"skillgempoweredbyverisium": [
+"repeatable",
+"spell"
+],
+"skillgempowerleylines": [
+"area",
+"buff",
+"persistent"
+],
+"skillgempowersiphon": [
+"physical",
+"spell"
+],
+"skillgemprimalbounty": [
+"buff",
+"trigger"
+],
+"skillgemprimalstrikes": [
+"area",
+"attack",
+"lightning",
+"melee",
+"payoff",
+"strike"
+],
+"skillgemprofaneritual": [
+"area",
+"chaos",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgempurityoffire": [
+"aura",
+"buff",
+"fire",
+"persistent"
+],
+"skillgempurityofice": [
+"aura",
+"buff",
+"cold",
+"persistent"
+],
+"skillgempurityoflightning": [
+"aura",
+"buff",
+"lightning",
+"persistent"
+],
+"skillgemradiance": [
+"area",
+"buff",
+"fire",
+"persistent"
+],
+"skillgemragingspirits": [
+"buff",
+"duration",
+"fire",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemrainofarrows": [
+"area",
+"attack",
+"projectile",
+"sustained"
+],
+"skillgemrainofblades": [
+"area",
+"attack",
+"buff",
+"duration",
+"trigger"
+],
+"skillgemrainofsteel": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"projectile",
+"sustained",
+"sword",
+"trigger"
+],
+"skillgemraisehusk": [
+"duration",
+"minion",
+"physical",
+"trigger",
+"undead"
+],
+"skillgemraisezombie": [
+"duration",
+"minion",
+"physical",
+"undead"
+],
+"skillgemrake": [
+"area",
+"attack",
+"melee",
+"physical",
+"strike"
+],
+"skillgemrapidassault": [
+"area",
+"attack",
+"duration",
+"melee",
+"physical",
+"strike"
+],
+"skillgemrapidshot": [
+"ammunition",
+"attack",
+"fire",
+"projectile"
+],
+"skillgemravenousswarm": [
+"buff",
+"chaos",
+"duration",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemreap": [
+"area",
+"duration",
+"physical",
+"spell"
+],
+"skillgemreapersinvocation": [
+"buff",
+"invocation",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemredirection": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"physical"
+],
+"skillgemreflection": [
+"spell",
+"sword"
+],
+"skillgemrefutation": [
+"buff",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemreleasetoxins": [
+"area",
+"attack",
+"chaos",
+"duration",
+"fire",
+"trigger"
+],
+"skillgemremnantsofkalguur": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemrend": [
+"area",
+"attack",
+"duration",
+"melee",
+"shapeshift",
+"strike",
+"wyvern"
+],
+"skillgemrendingdash": [
+"area",
+"attack",
+"melee",
+"payoff",
+"physical",
+"sword",
+"travel"
+],
+"skillgemrepulsion": [
+"area",
+"attack",
+"curse",
+"duration",
+"physical",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemresonatingshield": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"melee",
+"physical",
+"sustained",
+"no_weapon"
+],
+"skillgemrhoamount": [
+"buff",
+"companion",
+"minion",
+"persistent"
+],
+"skillgemrighteousdescent": [
+"area",
+"attack",
+"lightning",
+"melee",
+"physical",
+"slam",
+"travel"
+],
+"skillgemripwireballista": [
+"area",
+"attack",
+"duration",
+"projectile",
+"sustained",
+"totem"
+],
+"skillgemrollingmagma": [
+"area",
+"attack",
+"detonator",
+"fire",
+"projectile",
+"shapeshift",
+"wyvern"
+],
+"skillgemrollingslam": [
+"area",
+"attack",
+"melee",
+"slam"
+],
+"skillgemrunicreprieve": [
+"active_blocking",
+"channelling",
+"spell"
+],
+"skillgemrunictempering": [
+"channelling"
+],
+"skillgemsacrifice": [
+"buff",
+"minion",
+"persistent"
+],
+"skillgemsandblast": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"physical",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemsandscour": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"strike",
+"sustained",
+"sword"
+],
+"skillgemsanguinerevelry": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemsavagefury": [
+"buff",
+"duration",
+"persistent"
+],
+"skillgemscatteringcalamity": [
+"area",
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemscavengedplating": [
+"buff",
+"duration",
+"persistent",
+"physical"
+],
+"skillgemscrapcollector": [
+"buff",
+"persistent",
+"remnant"
+],
+"skillgemseethingmetal": [
+"area",
+"attack",
+"buff",
+"duration",
+"persistent",
+"projectile",
+"sword",
+"trigger"
+],
+"skillgemseismiccry": [
+"area",
+"nova",
+"physical",
+"warcry"
+],
+"skillgemserpentbearer": [
+"area",
+"buff",
+"chaos",
+"nova",
+"persistent",
+"physical",
+"trigger"
+],
+"skillgemshadowassault": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike"
+],
+"skillgemshadowextraction": [
+"area",
+"attack",
+"duration",
+"melee",
+"strike"
+],
+"skillgemshadowillusion": [
+"area",
+"attack",
+"buff",
+"duration",
+"persistent",
+"trigger"
+],
+"skillgemshadowstep": [
+"buff",
+"duration",
+"spell",
+"travel"
+],
+"skillgemshardofwinter": [
+"area",
+"cold",
+"duration",
+"fragment",
+"projectile",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemshardscavenger": [
+"buff",
+"cold",
+"duration",
+"fire",
+"lightning",
+"persistent",
+"physical"
+],
+"skillgemshatteringpalm": [
+"area",
+"attack",
+"cold",
+"melee",
+"strike",
+"trigger"
+],
+"skillgemshatteringspite": [
+"area",
+"attack",
+"fire",
+"lightning",
+"physical"
+],
+"skillgemshieldblock": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"melee",
+"physical",
+"no_weapon"
+],
+"skillgemshieldcharge": [
+"active_blocking",
+"area",
+"attack",
+"channelling",
+"melee",
+"physical",
+"travel",
+"no_weapon"
+],
+"skillgemshieldthrowparrydash": [
+"attack",
+"projectile"
+],
+"skillgemshieldwall": [
+"area",
+"attack",
+"duration",
+"melee",
+"physical",
+"no_weapon"
+],
+"skillgemshockandawe": [
+"attack",
+"buff",
+"conditional",
+"duration",
+"lightning",
+"projectile",
+"spell",
+"sword"
+],
+"skillgemshockburstrounds": [
+"ammunition",
+"area",
+"attack",
+"lightning",
+"projectile"
+],
+"skillgemshockchainarrow": [
+"area",
+"attack",
+"chaining",
+"duration",
+"lightning",
+"payoff",
+"projectile",
+"repeatable"
+],
+"skillgemshockwavetotem": [
+"area",
+"attack",
+"duration",
+"melee",
+"nova",
+"slam",
+"totem"
+],
+"skillgemshrapneltrap": [
+"area",
+"attack",
+"hazard",
+"trap",
+"trigger"
+],
+"skillgemshroud": [
+"area",
+"attack",
+"duration",
+"melee",
+"travel"
+],
+"skillgemsiegecascade": [
+"ammunition",
+"area",
+"attack",
+"projectile",
+"sustained"
+],
+"skillgemsiegeofsands": [
+"area",
+"attack",
+"channelling",
+"melee",
+"stages",
+"sword"
+],
+"skillgemsiegeoftime": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"spell",
+"stages",
+"sword",
+"trigger"
+],
+"skillgemsigiloflife": [
+"area",
+"duration",
+"spell",
+"stages"
+],
+"skillgemsigilofpower": [
+"area",
+"duration",
+"spell",
+"stages"
+],
+"skillgemsiphonelements": [
+"buff",
+"cold",
+"fire",
+"lightning",
+"persistent",
+"remnant"
+],
+"skillgemsiphoningstrike": [
+"area",
+"attack",
+"lightning",
+"melee",
+"payoff",
+"strike"
+],
+"skillgemsirensscales": [
+"buff",
+"cold",
+"persistent",
+"physical"
+],
+"skillgemskeletalarsonist": [
+"detonator",
+"fire",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemskeletalbrute": [
+"minion",
+"payoff",
+"persistent",
+"physical",
+"undead",
+"warcry"
+],
+"skillgemskeletalcleric": [
+"minion",
+"persistent",
+"undead"
+],
+"skillgemskeletalfrostmage": [
+"cold",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemskeletalreaver": [
+"minion",
+"persistent",
+"physical",
+"undead"
+],
+"skillgemskeletalsniper": [
+"chaos",
+"fire",
+"minion",
+"persistent",
+"physical",
+"undead"
+],
+"skillgemskeletalstormmage": [
+"lightning",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemskeletalwarrior": [
+"chaos",
+"fire",
+"minion",
+"persistent",
+"physical",
+"undead"
+],
+"skillgemskeletalwarriorweaponskill": [
+"minion",
+"persistent",
+"physical",
+"undead"
+],
+"skillgemskewer": [
+"attack",
+"melee",
+"physical",
+"strike",
+"sword",
+"travel"
+],
+"skillgemskyfall": [
+"area",
+"cold",
+"conditional",
+"duration",
+"minion",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemslicingwinds": [
+"area",
+"attack",
+"buff",
+"conditional",
+"duration",
+"physical",
+"spell",
+"sword"
+],
+"skillgemsmashtosmithereens": [
+"area",
+"attack",
+"fire",
+"trigger"
+],
+"skillgemsnipe": [
+"area",
+"attack",
+"channelling",
+"cold",
+"payoff",
+"projectile",
+"repeatable"
+],
+"skillgemsnipersmark": [
+"duration",
+"mark"
+],
+"skillgemsolarorb": [
+"area",
+"duration",
+"fire",
+"orb",
+"repeatable",
+"spell",
+"sustained"
+],
+"skillgemsoulcrystal": [
+"companion",
+"minion",
+"persistent",
+"undead"
+],
+"skillgemsoulextraction": [
+"area",
+"channelling",
+"chaos",
+"duration",
+"spell",
+"sustained"
+],
+"skillgemsouloffering": [
+"buff",
+"duration",
+"minion"
+],
+"skillgemsoulrend": [
+"chaos",
+"duration",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemspark": [
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"spell"
+],
+"skillgemspearfield": [
+"area",
+"attack",
+"duration",
+"hazard",
+"melee",
+"sustained"
+],
+"skillgemspearofsolaris": [
+"area",
+"attack",
+"conditional",
+"fire",
+"projectile",
+"sustained"
+],
+"skillgemspellslinger": [
+"buff",
+"invocation",
+"meta",
+"persistent",
+"trigger"
+],
+"skillgemspelltotem": [
+"conditional",
+"duration",
+"meta",
+"spell",
+"totem"
+],
+"skillgemspiralingconspiracy": [
+"area",
+"chaos",
+"duration",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemspiralvolley": [
+"attack",
+"projectile",
+"sustained"
+],
+"skillgemspiritsofsolerai": [
+"area",
+"buff",
+"duration",
+"fire",
+"persistent",
+"spell"
+],
+"skillgemspiritvessel": [
+"companion",
+"meta",
+"minion",
+"persistent"
+],
+"skillgemstaffconsecrate": [
+"area",
+"duration",
+"nova",
+"spell"
+],
+"skillgemstaffunleash": [
+"buff",
+"spell"
+],
+"skillgemstaggeringpalm": [
+"area",
+"attack",
+"buff",
+"duration",
+"melee",
+"physical",
+"projectile",
+"strike",
+"wind"
+],
+"skillgemstampede": [
+"area",
+"attack",
+"duration",
+"melee",
+"slam",
+"travel"
+],
+"skillgemstarbornonslaught": [
+"area",
+"attack",
+"cold",
+"conditional",
+"duration",
+"melee",
+"physical",
+"slam"
+],
+"skillgemstoneward": [
+"buff",
+"persistent"
+],
+"skillgemstormblastbolts": [
+"ammunition",
+"area",
+"attack",
+"duration",
+"lightning",
+"projectile"
+],
+"skillgemstormcallerarrow": [
+"area",
+"attack",
+"duration",
+"lightning",
+"projectile",
+"repeatable"
+],
+"skillgemstormhunt": [
+"area",
+"attack",
+"channelling",
+"duration",
+"lightning",
+"melee",
+"storm",
+"strike",
+"sustained",
+"trigger",
+"wolf"
+],
+"skillgemstormlance": [
+"area",
+"attack",
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"sustained"
+],
+"skillgemstormwave": [
+"area",
+"attack",
+"lightning",
+"melee"
+],
+"skillgemsulphitegrenade": [
+"area",
+"attack",
+"duration",
+"grenade",
+"lightning",
+"projectile"
+],
+"skillgemsummonbeast": [
+"companion",
+"minion",
+"persistent"
+],
+"skillgemsummonspectre": [
+"minion",
+"persistent",
+"undead"
+],
+"skillgemsummonspiritofngamahu": [
+"area",
+"buff",
+"duration",
+"fire",
+"persistent",
+"spell"
+],
+"skillgemsunder": [
+"area",
+"attack",
+"duration",
+"melee",
+"payoff",
+"slam"
+],
+"skillgemsuperchargedslam": [
+"area",
+"attack",
+"channelling",
+"melee",
+"slam",
+"stages"
+],
+"skillgemtamebeast": [
+"companion",
+"duration",
+"minion",
+"persistent"
+],
+"skillgemtasalioscharge": [
+"area",
+"attack",
+"cold",
+"melee",
+"payoff",
+"physical",
+"strike"
+],
+"skillgemtearthroughreality": [
+"area",
+"attack",
+"chaos",
+"duration",
+"fire",
+"melee",
+"sword"
+],
+"skillgemtempestbell": [
+"area",
+"attack",
+"conditional",
+"duration",
+"melee",
+"sustained"
+],
+"skillgemtempestflurry": [
+"area",
+"attack",
+"lightning",
+"melee",
+"strike"
+],
+"skillgemtempestofthemutewind": [
+"area",
+"attack",
+"cold",
+"duration",
+"melee",
+"trigger"
+],
+"skillgemtemporalchains": [
+"area",
+"curse",
+"duration",
+"repeatable",
+"spell"
+],
+"skillgemthestarsanswer": [
+"area",
+"buff",
+"cold",
+"duration",
+"physical",
+"spell",
+"trigger"
+],
+"skillgemthrashingvines": [
+"area",
+"duration",
+"physical",
+"plant",
+"spell",
+"sustained"
+],
+"skillgemthunderousleap": [
+"area",
+"attack",
+"detonator",
+"lightning",
+"melee",
+"slam",
+"travel"
+],
+"skillgemthunderstorm": [
+"area",
+"duration",
+"lightning",
+"spell",
+"storm",
+"sustained"
+],
+"skillgemtimeofneed": [
+"buff",
+"persistent"
+],
+"skillgemtornado": [
+"area",
+"cold",
+"duration",
+"fire",
+"lightning",
+"physical",
+"spell",
+"storm",
+"wind"
+],
+"skillgemtornadoshot": [
+"area",
+"attack",
+"duration",
+"physical",
+"projectile",
+"repeatable",
+"wind"
+],
+"skillgemtoxicdomain": [
+"area",
+"attack",
+"buff",
+"chaos",
+"duration",
+"physical",
+"plant"
+],
+"skillgemtoxicgrowth": [
+"area",
+"attack",
+"chaos",
+"plant",
+"projectile",
+"repeatable"
+],
+"skillgemtrailofcaltrops": [
+"area",
+"attack",
+"buff",
+"duration",
+"hazard",
+"persistent",
+"physical",
+"projectile",
+"trigger"
+],
+"skillgemtransience": [
+"aura",
+"buff",
+"persistent"
+],
+"skillgemtrapconduit": [
+"area",
+"attack",
+"chaining",
+"lightning",
+"trigger"
+],
+"skillgemtriggeredabyssalapparition": [
+"spell",
+"trigger"
+],
+"skillgemtriggeredbloodmooncrystal": [
+"area",
+"fragment",
+"physical",
+"projectile",
+"spell",
+"trigger"
+],
+"skillgemtriggeredbloodnovafromlifeflask": [
+"area",
+"attack",
+"duration",
+"physical",
+"trigger"
+],
+"skillgemtriggeredburiedbladefromfrenzycharge": [
+"attack",
+"duration",
+"melee",
+"sustained",
+"trigger"
+],
+"skillgemtriggeredfleshchunksonkill": [
+"area",
+"attack",
+"fragment",
+"physical",
+"projectile",
+"trigger"
+],
+"skillgemtriggeredimpalingbladeonstun": [
+"area",
+"attack",
+"melee",
+"trigger"
+],
+"skillgemtriggeredmoonbeamfrompowercharge": [
+"area",
+"attack",
+"cold",
+"trigger"
+],
+"skillgemtriggeredsanddiskbloodground": [
+"area",
+"duration",
+"physical",
+"trigger"
+],
+"skillgemtriggeredskitteringstoneonslam": [
+"duration",
+"minion",
+"trigger"
+],
+"skillgemtriggeredthunderousimpact": [
+"area",
+"attack",
+"duration",
+"lightning",
+"melee",
+"slam",
+"trigger"
+],
+"skillgemtriggeredtoxicpustuleonpoison": [
+"area",
+"attack",
+"buff",
+"chaos",
+"duration",
+"physical",
+"plant",
+"trigger"
+],
+"skillgemtrinity": [
+"buff",
+"cold",
+"fire",
+"lightning",
+"persistent"
+],
+"skillgemtriskelioncascade": [
+"buff",
+"spell"
+],
+"skillgemtwister": [
+"area",
+"attack",
+"duration",
+"projectile",
+"repeatable",
+"wind"
+],
+"skillgemunearth": [
+"area",
+"bone",
+"duration",
+"minion",
+"physical",
+"repeatable",
+"spell",
+"undead"
+],
+"skillgemuniqueatziriherald": [
+"area",
+"attack",
+"buff",
+"herald",
+"payoff",
+"persistent",
+"physical"
+],
+"skillgemuniquebreachlightningbolt": [
+"area",
+"lightning",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemuniqueduskvigiltriggeredblazingcluster": [
+"area",
+"duration",
+"fire",
+"projectile",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemuniqueearthboundtriggeredspark": [
+"cold",
+"duration",
+"lightning",
+"projectile",
+"repeatable",
+"spell",
+"trigger"
+],
+"skillgemuniquesandsoftimesuspendintime": [
+"area",
+"duration",
+"trigger"
+],
+"skillgemvalakoscharge": [
+"area",
+"chaining",
+"lightning",
+"spell",
+"trigger"
+],
+"skillgemvaultingimpact": [
+"area",
+"attack",
+"duration",
+"melee",
+"payoff",
+"physical",
+"slam",
+"travel"
+],
+"skillgemverisiummanifestation": [
+"buff",
+"duration",
+"minion",
+"persistent"
+],
+"skillgemviledisruption": [
+"area",
+"bone",
+"duration",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemvinearrow": [
+"area",
+"attack",
+"chaos",
+"duration",
+"plant",
+"projectile",
+"repeatable"
+],
+"skillgemvipersbite": [
+"area",
+"attack",
+"chaos",
+"melee",
+"strike"
+],
+"skillgemviperstrike": [
+"area",
+"attack",
+"chaos",
+"melee",
+"strike",
+"trigger"
+],
+"skillgemvolatiledead": [
+"area",
+"duration",
+"fire",
+"repeatable",
+"spell"
+],
+"skillgemvolcanicfissure": [
+"area",
+"attack",
+"duration",
+"fire",
+"melee",
+"slam",
+"sustained"
+],
+"skillgemvolcano": [
+"area",
+"channelling",
+"duration",
+"fire",
+"projectile",
+"spell",
+"sustained"
+],
+"skillgemvoltaicbarrier": [
+"area",
+"attack",
+"chaining",
+"duration",
+"lightning",
+"trigger"
+],
+"skillgemvoltaicgrenade": [
+"area",
+"attack",
+"duration",
+"grenade",
+"lightning",
+"projectile"
+],
+"skillgemvoltaicmark": [
+"buff",
+"duration",
+"lightning",
+"mark"
+],
+"skillgemvulnerability": [
+"area",
+"curse",
+"duration",
+"physical",
+"repeatable",
+"spell"
+],
+"skillgemwalkingcalamity": [
+"area",
+"attack",
+"bear",
+"buff",
+"conditional",
+"duration",
+"fire",
+"shapeshift",
+"trigger"
+],
+"skillgemwarbanner": [
+"area",
+"aura",
+"banner",
+"buff",
+"conditional",
+"duration",
+"persistent"
+],
+"skillgemwardboundminions": [
+"cold",
+"duration",
+"minion",
+"spell"
+],
+"skillgemwarmth": [
+"aura",
+"buff",
+"persistent"
+],
+"skillgemwaveoffrost": [
+"area",
+"attack",
+"cold",
+"melee"
+],
+"skillgemweaponmastertriggeredbladepillar": [
+"attack",
+"duration",
+"melee",
+"sustained",
+"trigger"
+],
+"skillgemweavertrap": [
+"attack",
+"hazard",
+"meta",
+"trap"
+],
+"skillgemwerewolfpack": [
+"companion",
+"minion",
+"pack",
+"persistent",
+"physical"
+],
+"skillgemwhirlingassault": [
+"area",
+"attack",
+"melee",
+"strike"
+],
+"skillgemwhirlingblades": [
+"attack",
+"physical",
+"projectile"
+],
+"skillgemwhirlingslash": [
+"area",
+"attack",
+"melee",
+"stages",
+"strike",
+"wind"
+],
+"skillgemwhirlwindlance": [
+"area",
+"attack",
+"duration",
+"projectile",
+"repeatable",
+"wind"
+],
+"skillgemwhispersofthedamned": [
+"area",
+"chaos",
+"duration",
+"nova",
+"warcry"
+],
+"skillgemwildprotector": [
+"companion",
+"minion",
+"persistent",
+"physical"
+],
+"skillgemwindblast": [
+"area",
+"attack",
+"melee",
+"wind"
+],
+"skillgemwinddancer": [
+"area",
+"attack",
+"buff",
+"persistent",
+"stages",
+"trigger"
+],
+"skillgemwindserpentsfury": [
+"area",
+"attack",
+"conditional",
+"melee",
+"sustained",
+"wind"
+],
+"skillgemwingblast": [
+"area",
+"attack",
+"melee",
+"shapeshift",
+"wind",
+"wyvern"
+],
+"skillgemwither": [
+"area",
+"channelling",
+"chaos",
+"duration",
+"spell"
+],
+"skillgemwitheringpresence": [
+"aura",
+"buff",
+"chaos",
+"duration",
+"persistent"
+],
+"skillgemwolfarctichowl": [
+"area",
+"buff",
+"cold",
+"duration",
+"nova",
+"shapeshift",
+"warcry",
+"wolf"
+],
+"skillgemwolfcrossslash": [
+"area",
+"attack",
+"melee",
+"shapeshift",
+"wolf"
+],
+"skillgemwolflunarblessing": [
+"area",
+"attack",
+"buff",
+"cold",
+"duration",
+"shapeshift",
+"trigger",
+"warcry",
+"wolf"
+],
+"skillgemwolfpack": [
+"companion",
+"minion",
+"pack",
+"persistent",
+"physical"
+],
+"skillgemwolfpounce": [
+"area",
+"attack",
+"duration",
+"mark",
+"melee",
+"meta",
+"minion",
+"shapeshift",
+"slam",
+"travel",
+"trigger",
+"wolf"
+],
+"skillgemwolfshred": [
+"area",
+"attack",
+"cold",
+"fragment",
+"melee",
+"payoff",
+"projectile",
+"shapeshift",
+"strike",
+"trigger",
+"wolf"
+],
+"skillgemworldcutter": [
+"area",
+"attack",
+"channelling",
+"duration",
+"melee",
+"stages",
+"strike",
+"sword"
+],
+"skillgemwyverndevour": [
+"area",
+"attack",
+"melee",
+"shapeshift",
+"slam",
+"wyvern"
+],
+"skillgemwyvernflamebreath": [
+"area",
+"attack",
+"channelling",
+"detonator",
+"duration",
+"fire",
+"shapeshift",
+"sustained",
+"wyvern"
+]
+}
+}

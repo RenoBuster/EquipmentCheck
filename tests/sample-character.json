@@ -1,0 +1,123 @@
+{
+ "_comment": "Sample character in the format the plugin sends to the calculation core (see PathOfBuilding/PobReading.cs)",
+ "level": 27,
+ "passives": [
+  "attributes21",
+  "attributes57",
+  "attributes62",
+  "attributes78",
+  "cold2",
+  "cold34",
+  "elemental14",
+  "elemental15",
+  "energy_shield10_",
+  "energy_shield11",
+  "energy_shield12",
+  "energy_shield16",
+  "energy_shield35",
+  "energy_shield37",
+  "intelligence15",
+  "intelligence16",
+  "intelligence17",
+  "intelligence46",
+  "intelligence47",
+  "intelligence6",
+  "intelligence84",
+  "minion_reservation1",
+  "minion_reservation14",
+  "minion_reservation4",
+  "minion_reservation5",
+  "sorcerer_start2",
+  "spell_criticals1",
+  "spell_criticals2__",
+  "spells15",
+  "spells18",
+  "witch_sorceress_notable1",
+  "witch_sorceress_notable2"
+ ],
+ "weaponSets": {},
+ "ascendancy": "Witch1",
+ "weaponSet": 1,
+ "gems": [
+  {
+   "id": "Metadata/Items/Gems/SkillGemSkeletalArsonist",
+   "level": 8,
+   "quality": 0,
+   "supports": [
+    {
+     "id": "Metadata/Items/Gems/SupportGemFireInfusion",
+     "level": 1,
+     "quality": 0
+    }
+   ]
+  },
+  {
+   "id": "Metadata/Items/Gem/SkillGemRagingSpirits",
+   "level": 7,
+   "quality": 0,
+   "supports": []
+  },
+  {
+   "id": "Metadata/Items/Gems/SkillGemFlameWall",
+   "level": 3,
+   "quality": 0,
+   "supports": []
+  }
+ ],
+ "items": [
+  {
+   "slot": "Weapon 1",
+   "text": "Rarity: RARE\nItem\nRattling Sceptre\nItem Level: 80\nQuality: 0\nImplicits: 1\nGrantsSkillId: Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill|5\n30% increased Spirit\nAllies in your Presence deal 25% increased Damage"
+  },
+  {
+   "slot": "Weapon 2",
+   "text": "Rarity: RARE\nItem\nTonal Focus\nItem Level: 80\nQuality: 0\nImplicits: 0\n+15 to maximum Energy Shield"
+  },
+  {
+   "slot": "Helmet",
+   "text": "Rarity: RARE\nItem\nGuarded Helm\nItem Level: 80\nQuality: 0\nImplicits: 0\n+2 to Level of all Minion Skills\n+10 to maximum Life"
+  },
+  {
+   "slot": "Body Armour",
+   "text": "Rarity: RARE\nItem\nBone Raiment\nItem Level: 80\nQuality: 0\nImplicits: 0\n20% increased Energy Shield"
+  },
+  {
+   "slot": "Gloves",
+   "text": "Rarity: RARE\nItem\nSombre Gloves\nItem Level: 80\nQuality: 0\nImplicits: 0\n+17 to maximum Energy Shield"
+  },
+  {
+   "slot": "Boots",
+   "text": "Rarity: RARE\nItem\nBraced Sabatons\nItem Level: 80\nQuality: 0\nImplicits: 0\n10% increased Movement Speed\n+16 to maximum Life"
+  },
+  {
+   "slot": "Amulet",
+   "text": "Rarity: RARE\nItem\nBloodstone Amulet\nItem Level: 80\nQuality: 0\nImplicits: 1\n+30 to maximum Life\n+10% to Cold Resistance"
+  },
+  {
+   "slot": "Ring 1",
+   "text": "Rarity: RARE\nItem\nTopaz Ring\nItem Level: 80\nQuality: 0\nImplicits: 1\n+25% to Lightning Resistance\n+20 to maximum Mana"
+  },
+  {
+   "slot": "Ring 2",
+   "text": "Rarity: RARE\nItem\nRuby Ring\nItem Level: 80\nQuality: 0\nImplicits: 1\n+28% to Fire Resistance\n+14 to maximum Life"
+  },
+  {
+   "slot": "Belt",
+   "text": "Rarity: RARE\nItem\nLinen Belt\nItem Level: 80\nQuality: 0\nImplicits: 0\n+10 to Strength"
+  }
+ ],
+ "jewels": [],
+ "main": null,
+ "stats": {
+  "str": 45,
+  "dex": 14,
+  "int": 70,
+  "life": 510,
+  "es": 300,
+  "fire": 33,
+  "cold": 48,
+  "lightning": 30,
+  "chaos": 0,
+  "spirit": 160
+ }
+}

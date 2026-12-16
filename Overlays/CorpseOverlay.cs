@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using ExileCore2.PoEMemory;
+using ExileCore2.PoEMemory.Components;
+using ExileCore2.PoEMemory.Elements.InventoryElements;
+using ExileCore2.PoEMemory.MemoryObjects;
+using ExileCore2.Shared.Enums;
+using PluginShared;
+using static PluginShared.Hud;
+using static PluginShared.Texts;
+
+namespace EquipmentCheck;
+
+// "Corpse" window: the gear of a defeated leader (league Conquerors of Wraeclast).
+// ExileCore2 does not know this window. It is recognised by the fact that it shows gear on single slots.
+public partial class EquipmentCheckCore
+{
+    private record CorpseItem(Element Element, ItemData Data, Rating Rating, bool Better, bool Wearable, TradeEstimate TradeEstimate, TradeLink Price);
+
+    private readonly Stopwatch _corpseClock = new();
+    private readonly Stopwatch _corpseSearchClock = new();
+    private readonly Dictionary<long, (int Attempt, long LastUsed)> _windowsChecked = [];
+    private Element _corpse;
+    private List<CorpseItem> _corpseItems = [];
+    private int _corpseRead = -1;
+
+    private void DrawCorpse(IngameUIElements ui)
+    {
+        if (!IsOpen(_corpse))
+        {
+            _corpse = null;
+            _corpseItems = [];
+            if (_corpseSearchClock.IsRunning && _corpseSearchClock.ElapsedMilliseconds < 300) return;
+            _corpseSearchClock.Restart();
+            _corpse = FindCorpse(ui);
+            if (_corpse == null) return;
+            _corpseClock.Reset();
+            LogMessage($"Corpse window found at {_corpse.PathFromRoot}");
+        }
+
+        if (!_corpseClock.IsRunning || _corpseClock.ElapsedMilliseconds > 500)
+        {
+            _corpseClock.Restart();
+            CheckGearState();
+            ReadWorn();
+            _corpseItems = ReadCorpse(_corpse);
+            _corpseRead = _corpseItems.Count;
+        }
+
+        foreach (var t in _corpseItems)
+        {
+            var r = t.Element.GetClientRect();
+            DrawCorpseMark(r, t.Rating, t.Better, t.TradeEstimate, t.Wearable);
+            if (t.TradeEstimate.Tier > 0) DrawPriceButton(t.Element.Address.ToString("x"), r, t.Price, t.TradeEstimate);
+        }
+
+        if (_corpseItems.Count > 0)
+            DrawCorpseVerdict(_corpse.GetClientRect(),
+                _corpseItems.Where(t => t.Better).OrderByDescending(t => t.Rating.Points).Select(Name).ToList(),
+                _corpseItems.Where(t => t.TradeEstimate.Tier > 0).OrderByDescending(t => t.TradeEstimate.Tier).ThenByDescending(t => t.TradeEstimate.Points)
+                    .Select(t => $"{Name(t)} {(t.TradeEstimate.PriceExalted is { } p ? $"(~{p:0.#} ex)" : t.TradeEstimate.Signs)}").ToList());
+        return;
+
+        static string Name(CorpseItem t) => t.Data.DisplayName;
+    }
+
+    private List<CorpseItem> ReadCorpse(Element window)
+    {
+        var options = CurrentTradeOptions();
+        var result = new List<CorpseItem>();
+        foreach (var (element, item) in Gear(window))
+        {
+            if (_reader.ReadGear(item) is not { } data) continue;
+            var b = RateGear(item);
+            var estimate = TradeValue.Estimate(data, NinjaPrice(item, data));
+            var wearable = data.RequiredLevel <= Level && IsEnough(options.Str, data.Str) && IsEnough(options.Dex, data.Dex) && IsEnough(options.Int, data.Int);
+            result.Add(new CorpseItem(element, data, b, wearable && b is { Tier: > 0 } && IsBetter(b), wearable, estimate, estimate.Tier > 0 ? TradeSearch.Similar(data, estimate, options) : null));
+        }
+
+        return result;
+
+        static bool IsEnough(int has, int needs) => has == 0 || needs <= has;
+    }
+
+    /// <summary>Price from the NinjaPricer plugin in Exalted Orbs, only useful for uniques. 0: unknown.</summary>
+    private double NinjaPrice(Entity item, ItemData data)
+    {
+        if (string.IsNullOrEmpty(data.UniqueName)) return 0;
+        var price = 0.0;
+        Safely("NinjaPricer", () => price = GameController.PluginBridge.GetMethod<Func<Entity, double>>("NinjaPrice.GetValue")?.Invoke(item) ?? 0);
+        return price;
+    }
+
+    private Element FindCorpse(IngameUIElements ui)
+    {
+        var screen = GameController.Window.GetWindowRectangleTimeCache;
+        var known = new Element[] { ui.InventoryPanel, ui.StashElement, ui.GuildStashElement, ui.PurchaseWindow, ui.PurchaseWindowHideout, ui.SellWindow, ui.SellWindowHideout, ui.TradeWindow,
+            ui.QuestRewardWindow, ui.SkillPanel, ui.TreePanel, ui.GemcuttingWindow, ui.RitualWindow, ui.HaggleWindow, ui.WorldMap }.Where(x => x != null).Select(x => x.Address).ToHashSet();
+        var now = Environment.TickCount64;
+        foreach (var child in ui.Children ?? [])
+        {
+            if (child is not { Address: not 0 } || known.Contains(child.Address)) continue;
+            if (!child.IsVisible)
+            {
+                _windowsChecked.Remove(child.Address); // check again next time it opens
+                continue;
+            }
+
+            // Check freshly opened windows immediately, permanently visible ones rarely
+            var (attempts, lastOne) = _windowsChecked.GetValueOrDefault(child.Address);
+            if (attempts >= 5 && now - lastOne < 4000) continue;
+            _windowsChecked[child.Address] = (attempts + 1, now);
+            var r = child.GetClientRect();
+            if (r.Width < 200 || r.Height < 200 || r.Width > screen.Width * 0.9f && r.Height > screen.Height * 0.9f) continue;
+            if (IsCorpse(Gear(child))) return child;
+        }
+
+        return null;
+    }
+
+    // Two to ten items, each kind at most once, only rings and weapons twice: no vendor and no stash looks like this
+    private bool IsCorpse(List<(Element Element, Entity Item)> parts)
+    {
+        if (parts.Count is < 2 or > 12) return false;
+        var slotIds = parts.Select(t => _reader.ReadGear(t.Item) is { } d && GearLogic.SlotNames(d.ItemClass) is { Length: > 0 } p ? p[0] : null).ToList();
+        return slotIds.All(p => p != null) && slotIds.Distinct().Count() >= 2 && slotIds.GroupBy(p => p).All(g => g.Count() == 1 || g.Count() == 2 && (g.Key == "Ring1" || GearLogic.IsWeaponSlot(g.Key)));
+    }
+
+    /// <summary>All visible gear in a window. Limited, so large windows do not slow the game down.</summary>
+    private static List<(Element Element, Entity Item)> Gear(Element window)
+    {
+        var result = new List<(Element, Entity)>();
+        var pending = new Queue<(Element Element, int Deep)>();
+        pending.Enqueue((window, 0));
+        for (var n = 0; pending.Count > 0 && n < 500 && result.Count <= 12; n++)
+        {
+            var (e, depth) = pending.Dequeue();
+            if (e.Type == ElementType.InventoryItem)
+            {
+                if (e.AsObject<NormalInventoryItem>()?.Item is { Address: not 0 } item && item.Path?.StartsWith("Metadata/Items", StringComparison.OrdinalIgnoreCase) == true) result.Add((e, item));
+                continue;
+            }
+
+            if (depth >= 8 || e.ChildCount is <= 0 or > 200) continue;
+            foreach (var child in e.Children ?? [])
+                if (child is { Address: not 0, IsVisibleLocal: true }) pending.Enqueue((child, depth + 1));
+        }
+
+        return result;
+    }
+
+    /// <summary>For the diagnostics button: which windows are open, in case the corpse window is not recognised.</summary>
+    private string DiagnosticsWindows()
+    {
+        var lines = new List<string> { "Open windows:" };
+        Safely("Diagnostics windows", () =>
+        {
+            foreach (var child in (GameController.IngameState.IngameUi.Children ?? []).Where(IsOpen))
+            {
+                var r = child.GetClientRect();
+                if (r.Width < 200 || r.Height < 200) continue;
+                var parts = Gear(child);
+                lines.Add($"  {child.PathFromRoot} {r.Width:0}x{r.Height:0} children {child.ChildCount}, items {parts.Count}: {string.Join(", ", parts.Take(10).Select(t => _reader.ReadGear(t.Item)?.ItemClass ?? t.Item.Path))}");
+            }
+
+            foreach (var h in GameController.IngameState.ServerData?.NPCInventories ?? [])
+                if (h?.Inventory is { Address: not 0, ItemCount: > 0 and < 100 } inv) lines.Add($"  NPC inventory {h.Id} slot {inv.InventSlot}: {inv.ItemCount} items");
+        });
+        return string.Join("\n", lines);
+    }
+}

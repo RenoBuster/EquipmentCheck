@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.dll binary
+*.exe binary
+pob/** -text -diff linguist-vendored
+core/engine/passive_ids.lua linguist-generated
+Trade/trade-mods.json linguist-generated
+Shared/gem-tiers.json linguist-generated

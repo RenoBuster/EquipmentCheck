@@ -1,0 +1,99 @@
+# Guide for coding assistants
+
+Equipment Check is a C# plugin for the ExileCore2 overlay (Path of Exile 2). ExileCore2 compiles the source itself at start, so there is no build artefact to ship: what is in the repository is what runs.
+
+Read this file first. Read `docs/GAME-API.md` before you touch code that reads the game.
+
+## Rules that are not up for discussion
+
+1. **Display only.** No mouse or keyboard input, no packets, no writing to the game's memory, no automation of buying, moving or using items. Reject requests for that, also behind a setting.
+2. **No queries to the trade site.** The plugin builds links. The player's browser opens them. No scraping, no API calls, no cookies.
+3. **Privacy.** Character names, account names and file paths never go into commits, test data, issues or logs you quote. The clipboard is only read if its text starts with `Item Class:`.
+4. **Unreadable is not zero.** If a value cannot be read, use `null` and claim nothing. Never show a guess as a measurement.
+
+## Commands
+
+| Purpose | Command |
+|---|---|
+| Tests, without game and ExileCore2 | `dotnet run --project tests` |
+| One group only | `dotnet run --project tests -- core` (build, rating, trade, stall, text, core) |
+| Compile like ExileCore2 does | `dotnet build EquipmentCheck.csproj -p:exileCore2Package=<ExileCore2 folder>` |
+| Renew the core after a patch | `python tools/build_core.py <PathOfBuilding-PoE2 clone>` |
+| Renew the tables after a patch | `python tools/export_trade_mods.py <clone>`, `python tools/export_gem_tiers.py <clone>` |
+| Compare `Shared/` with the sister plugin | `python tools/sync_shared.py ../BuildGuide` |
+
+Needs the .NET 10 SDK and, for the tools, Python 3.10 or newer. Compiling leaves `bin/` and `obj/` behind, both are ignored by git.
+
+Work is done when the tests pass **and** the plugin compiles without warnings. What only shows in the game must be named as untested.
+
+## Structure
+
+```
+EquipmentCheckCore.cs       start, tick, render: the list of everything that runs
+EquipmentCheckSettings.cs   all settings
+GearReader.cs               game -> ItemData, resistances, defences, Spirit
+Rating/                     what a mod is worth for this character (no game access)
+Check/                      the gear check: states of all slots, panel, comparison
+Trade/                      search links for the trade site, trade-mods.json
+PathOfBuilding/             process, queue, text format, copied items
+Overlays/                   inventory, vendors, stalls, rewards, corpse window
+Shared/                     same files as in the Build Guide plugin
+core/                       our part of the calculation core (Lua) and the source of luahost.exe
+pob/                        the assembled core. Generated, never edit by hand
+tests/  tools/  docs/
+```
+
+Two habits keep the code testable:
+
+- **Reading and drawing are separate.** `*Overlay.cs` reads the game and decides, `*Drawing.cs` only draws what it is handed. Everything in `Rating/`, `Check/GearCheck.cs`, `Trade/TradeSearch.cs` and `PathOfBuilding/Pob{Core,Calculator,Text}.cs` knows neither.
+- **Every part runs through `Safely("name", ...)`.** One failure is logged once a minute and never takes the others down.
+
+## How a measurement works
+
+1. `PobReading.cs` collects passives, gems, gear and jewels as JSON, plus the values the game shows (life, resistances, attributes). Everything except the values forms the fingerprint.
+2. `PobOverlay.cs` hands it over once the same fingerprint was read twice. While gear is swapped a slot is empty for a moment.
+3. `PobCalculator.cs` (background) calls `plugin.load`. The Lua side builds a normal Path of Building build, evens out differences to the game with custom mods and picks the skill with the most damage.
+4. Items are asked for with `Fetch(slot, newText, oldText)`. It returns `null` until the answer is there and never blocks. Call it every frame, results are cached until the character changes.
+5. Points everywhere: damage % + 0.5 × survival % + 0.25 × minion toughness %.
+
+The old item is always put in the same way as the new one before comparing. Replacing alone changes some values, and that error once made up 56 %.
+
+Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{...}}`. See the head of `core/engine/api/plugin.lua`.
+
+## Recipes
+
+**Add a setting.** Property with `[Menu("Label", "Explanation")]` in the matching class of `EquipmentCheckSettings.cs`. Renaming a property loses the player's saved value.
+
+**Add text.** `L("English", "Deutsch")`. Another language: add it to `Shared/Texts.cs` and give `L` one more parameter. English is the fallback.
+
+**Draw something.** Use `Shared/Style.cs` for colours and shapes. Look at a neighbour in `GearDrawing.cs`.
+
+**Support a new window.** Find the element in the ExileCore2 API, read at most every 300 to 500 ms with a `Stopwatch`, check `IsOpen(element)`, then rate with `RateGear` and draw.
+
+**Change the lists in the gear check.** Thresholds are in `GearCheck.Measure`, the sample items in `SampleItem`.
+
+**Change the trade search.** `TradeSearch.ForSlot`. A weighted search costs 54 + 4 per mod, the site allows 200. Open a link by hand before you trust a change.
+
+**A new league changed items.** Run the three tools above with a fresh Path of Building clone, then the tests. If the passive tree version changed, the rest follows by itself.
+
+## Traps
+
+- `ImGui.Text` treats `%` as a format character. Always `TextUnformatted`, or `NoteBox.Text`.
+- All plugins share one ImGui context. Window names need a prefix of their own (`NoteBox.Prefix`, `##equipmentcheck_...`).
+- `Begin`/`End` and `Push`/`Pop` must stay paired when an exception is thrown: `try/finally` or the `using` helpers in `Style`.
+- The game is read in `Tick` and `Render` only. Background threads get finished data.
+- `Shared/` exists twice. Change it here or there, then run `sync_shared.py --push` and test both.
+- `pob/` contains 1,300 files. Exclude it from searches. It stays in the source folder, while `DirectoryFullName` points to the compiled plugin: `PobCore.Find` knows both.
+- The tool formats decimal numbers with the Windows culture. Parse with `InvariantCulture` after replacing the comma.
+
+## When something only fails in the game
+
+Ask the player for these, in this order:
+
+1. The lines with `[Equipment Check]` from the newest file in `Logs/`
+2. **Write diagnostics to log** in the settings
+3. **Save my character for Path of Building**: writes `config/EquipmentCheck/export/character.json`, which can be fed to the core directly: see the group `core` in `tests/Program.cs`. It contains no names, but ask before you publish it.
+
+## Commits
+
+Small commits with a sentence that says what changes for the player. Run the tests first. Do not commit `pob/` together with code changes, so reviews stay readable.
