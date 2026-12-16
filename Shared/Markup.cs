@@ -108,6 +108,10 @@ public static partial class Markup
             "orange" => new Vector4(1f, 0.65f, 0.3f, 1),
             "grey" or "gray" => new Vector4(0.62f, 0.62f, 0.62f, 1),
             "white" => new Vector4(1, 1, 1, 1),
+            "indigo" or "violet" => new Vector4(0.75f, 0.6f, 1f, 1),
+            "bronze" or "unique" => new Vector4(0.85f, 0.6f, 0.35f, 1),
+            "silver" => new Vector4(0.8f, 0.83f, 0.87f, 1),
+            "black" => new Vector4(0.5f, 0.5f, 0.5f, 1), // real black would be invisible on the dark window
             "b" => null, // the overlay font knows no bold, italic or sizes
             _ => null
         };

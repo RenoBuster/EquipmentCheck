@@ -45,7 +45,7 @@ public sealed class PobCalculator : IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<Job, PobGain> _results = [];
     private readonly LinkedList<Job> _urgent = new();
-    private readonly JobQueue _waiting = new();
+    private readonly JobQueue _waiting = new(), _later = new();
     private readonly HashSet<Job> _inProgress = [];
     private string _lastFingerprint;
     private (JObject Data, string Fingerprint, string Gems) _wanted, _loaded;
@@ -66,6 +66,8 @@ public sealed class PobCalculator : IDisposable
     /// <summary>Null until the first rebuild is done.</summary>
     public PobModel Model => _model;
     public bool Ready => _model != null && State != CoreState.Error;
+    /// <summary>The answers belong to the current character and not to the one before the last change.</summary>
+    public bool UpToDate { get { lock (_lock) return Ready && _wanted.Fingerprint != null && _wanted.Fingerprint == _lastFingerprint; } }
     /// <summary>Changes with every rebuild. Whoever shows results knows from it when they are outdated.</summary>
     public int Version { get; private set; }
 
@@ -80,6 +82,7 @@ public sealed class PobCalculator : IDisposable
             _wanted = (data, fingerprint, gems);
             _urgent.Clear();
             _waiting.Clear();
+            _later.Clear();
         }
 
         _work ??= Task.Run(Work);
@@ -89,7 +92,8 @@ public sealed class PobCalculator : IDisposable
     /// <summary>What changes when this item replaces the old one? Null: still calculating.</summary>
     /// <param name="slotId">Slot in the game, e.g. "Ring2"</param>
     /// <param name="urgent">Calculate before everything else, e.g. the item under the mouse</param>
-    public PobGain Fetch(string slotId, string text, string old, bool urgent = false)
+    /// <param name="later">Calculate only when nothing else is waiting</param>
+    public PobGain Fetch(string slotId, string text, string old, bool urgent = false, bool later = false)
     {
         if (string.IsNullOrEmpty(text) || !PobText.SlotNames.TryGetValue(slotId, out var pob)) return null;
         var job = new Job(pob, text, old);
@@ -105,7 +109,7 @@ public sealed class PobCalculator : IDisposable
                 // However many items the mouse passed over: only the last ones still matter
                 while (_urgent.Count > 12) _urgent.RemoveLast();
             }
-            else if (!_waiting.Add(job)) return null;
+            else if (!(later ? _later : _waiting).Add(job)) return null;
         }
 
         _wake.Release();
@@ -157,7 +161,7 @@ public sealed class PobCalculator : IDisposable
                     _urgent.RemoveFirst();
                 }
                 // Small bites, so an item under the mouse does not wait long
-                else now = _waiting.TryTake(3);
+                else now = _waiting.TryTake(3) is { Count: > 0 } next ? next : _later.TryTake(3);
 
                 if (now.Count == 0)
                 {
@@ -167,7 +171,7 @@ public sealed class PobCalculator : IDisposable
 
                 _inProgress.UnionWith(now);
             }
-            else if (_model != null && _loaded.Fingerprint == null && wish.Fingerprint == _lastFingerprint && _urgent.Count == 0 && _waiting.Empty) return false; // asleep, nobody asks
+            else if (_model != null && _loaded.Fingerprint == null && wish.Fingerprint == _lastFingerprint && _urgent.Count == 0 && _waiting.Empty && _later.Empty) return false; // asleep, nobody asks
         }
 
         if (now.Count == 0)
@@ -251,6 +255,7 @@ public sealed class PobCalculator : IDisposable
                 _wanted = (null, _wanted.Fingerprint, null);
                 _urgent.Clear();
                 _waiting.Clear();
+                _later.Clear();
             }
 
             _model = null;

@@ -37,6 +37,8 @@ public class SlotState
 
     /// <summary>Two sample items to measure: a very good one and an easily obtained one.</summary>
     public ItemData Full, Simple;
+    /// <summary>The same slot with the weapon type that is worn, if the guide names another one. The measurement decides between the two.</summary>
+    public SlotState WornType;
     /// <summary>What the sample items bring according to Path of Building. Null: not calculated yet.</summary>
     public PobGain GainFull, GainSimple;
     /// <summary>Path of Building cannot value movement speed, so it counts extra.</summary>
@@ -83,7 +85,7 @@ public partial class GearCheck
     {
         if (Measured) return true;
         var finished = true;
-        foreach (var s in States.Where(s => s.Full != null && s.Simple != null))
+        foreach (var s in States.Concat(States.Where(s => s.WornType != null).Select(s => s.WornType)).Where(s => s.Full != null && s.Simple != null))
         {
             var old = PobText.From(s.Item);
             s.GainSimple ??= fetch(s.SlotId, PobText.From(s.Simple), old);
@@ -93,6 +95,7 @@ public partial class GearCheck
 
         if (!finished) return false;
         Measured = true;
+        States = States.Select(s => s.WornType is { Measured: true } w && (!s.Measured || w.PointsFull > s.PointsFull) ? w : s).ToList();
         // An item with mods Path of Building does not understand, or a unique, must be clearly worse before we suggest replacing it
         double Threshold(SlotState s, double normal) => s.Unique || s.OldUnclear ? normal * 2.5 : normal;
         var pending = States.Where(s => s.Measured && !(s.Unique && buildUniques.Contains(s.Item.UniqueName))).ToList();
@@ -109,7 +112,12 @@ public partial class GearCheck
             var item = worn.GetValueOrDefault(slotId);
             var itemClass = GearLogic.ClassForSlot(slots, slotId, o.Level, classOfBase, item?.ItemClass, profile);
             if (itemClass == null || slotId == "Offhand1" && item == null && IsTwoHanded(worn.GetValueOrDefault("Weapon1")?.ItemClass)) continue;
-            if (AssessSlot(slotId, itemClass, item, slots, classOfBase, weights, profile, o) is { Ideal: > 0 } state) check.States.Add(state);
+            var state = AssessSlot(slotId, itemClass, item, slots, classOfBase, weights, profile, o);
+            var other = item != null && item.ItemClass != itemClass ? AssessSlot(slotId, item.ItemClass, item, slots, classOfBase, weights, profile, o) : null;
+            if (state is not { Ideal: > 0 }) (state, other) = (other, null);
+            if (state is not { Ideal: > 0 }) continue;
+            state.WornType = other is { Ideal: > 0 } ? other : null;
+            check.States.Add(state);
         }
 
         // Quick: the easy step brings something noticeable and closes a good part of the gap.

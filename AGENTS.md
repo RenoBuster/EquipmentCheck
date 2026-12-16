@@ -16,7 +16,7 @@ Read this file first. Read `docs/GAME-API.md` before you touch code that reads t
 | Purpose | Command |
 |---|---|
 | Tests, without game and ExileCore2 | `dotnet run --project tests` |
-| One group only | `dotnet run --project tests -- core` (build, rating, trade, stall, text, core) |
+| One group only | `dotnet run --project tests -- core` (build, guides, rating, trade, stall, text, core) |
 | Compile like ExileCore2 does | `dotnet build EquipmentCheck.csproj -p:exileCore2Package=<ExileCore2 folder>` |
 | Renew the core after a patch | `python tools/build_core.py <PathOfBuilding-PoE2 clone>` |
 | Renew the tables after a patch | `python tools/export_trade_mods.py <clone>`, `python tools/export_gem_tiers.py <clone>` |
@@ -55,6 +55,21 @@ Two habits keep the code testable:
 3. `PobCalculator.cs` (background) calls `plugin.load`. The Lua side builds a normal Path of Building build, evens out differences to the game with custom mods and picks the skill with the most damage.
 4. Items are asked for with `Fetch(slot, newText, oldText)`. It returns `null` until the answer is there and never blocks. Call it every frame, results are cached until the character changes.
 5. Points everywhere: damage % + 0.5 × survival % + 0.25 × minion toughness %.
+
+### What a mod is worth
+
+Highest first, the first one that has an answer decides:
+
+1. `PobWeights.cs`: every mod measured once on this character. Zero means useless, whatever the guide says.
+2. A weights file in `config/EquipmentCheck/weights/`, made for one build.
+3. `BuildProfile` and `Defences`: estimated from skills and character values.
+4. `GearWeights.Estimate`: only for wishes of the guide that nothing above knows, deliberately low.
+
+Resistances are never measured, what counts is the gap (`TradeSearch.WithGaps`). Movement Speed and Spirit are estimated, Path of Building sees no damage in them.
+
+Guides are written by people and often thin, vague or for another build. `GearLogic.Read` only keeps what means a mod that exists. Whatever you change there: a poor guide must never lead to worse advice than no guide. The group `guides` and the last tests in `core` watch over that.
+
+### Measuring items
 
 The old item is always put in the same way as the new one before comparing. Replacing alone changes some values, and that error once made up 56 %.
 

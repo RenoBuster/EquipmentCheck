@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using static PluginShared.Texts;
 
 namespace PluginShared;
 
-// Mirror of the game's .build file. It is only read, never written.
+// Mirror of the game's .build file, format: https://www.pathofexile.com/developer/docs/game. It is only read, never written.
+// Passives, skills and supports may be an object or just the id, a level may be a range or a single number.
 public partial class BuildFile
 {
     [JsonProperty("name")] public string Name = "";
@@ -35,7 +38,7 @@ public partial class BuildFile
 
     public static BuildFile Parse(string json)
     {
-        var build = JsonConvert.DeserializeObject<BuildFile>(json) ?? throw new InvalidDataException("File is empty");
+        var build = JsonConvert.DeserializeObject<BuildFile>(json, new EntryReader(), new LevelReader()) ?? throw new InvalidDataException("File is empty");
         build.Passives = (build.Passives ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
         build.Skills = (build.Skills ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
         build.Slots = (build.Slots ?? []).Where(x => !string.IsNullOrEmpty(x?.InventoryId)).ToList();
@@ -78,6 +81,38 @@ public partial class BuildFile
 
     [GeneratedRegex(@"^(?:Allocation )?Step #?(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex StepRegex();
+}
+
+/// <summary>An entry that is only an id ("melee17") means the same as an object with nothing but this id.</summary>
+public class EntryReader : JsonConverter
+{
+    public override bool CanWrite => false;
+    public override bool CanConvert(Type type) => type == typeof(PassiveEntry) || type == typeof(SkillEntry) || type == typeof(SupportEntry);
+    public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer) => throw new NotSupportedException();
+
+    public override object ReadJson(JsonReader reader, Type type, object existing, JsonSerializer serializer)
+    {
+        var entry = Activator.CreateInstance(type);
+        if (reader.TokenType == JsonToken.StartObject) serializer.Populate(reader, entry);
+        else if (reader.TokenType != JsonToken.String) reader.Skip(); // without an id the entry is dropped later
+        else if (entry is PassiveEntry p) p.Id = (string)reader.Value;
+        else if (entry is GemEntry g) g.Id = (string)reader.Value;
+        return entry;
+    }
+}
+
+/// <summary>[10, 40] or just 10, which means from level 10 on. Anything unreadable means: always.</summary>
+public class LevelReader : JsonConverter<int[]>
+{
+    public override bool CanWrite => false;
+    public override void WriteJson(JsonWriter writer, int[] value, JsonSerializer serializer) => throw new NotSupportedException();
+
+    public override int[] ReadJson(JsonReader reader, Type type, int[] existing, bool hasExisting, JsonSerializer serializer)
+    {
+        var token = JToken.Load(reader);
+        var numbers = (token is JArray list ? list : new JArray(token)).Select(x => double.TryParse((x as JValue)?.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, out var v) ? (int?)Math.Clamp(v, 0, 1000) : null).ToArray();
+        return numbers.Length == 0 || numbers.Any(x => x == null) ? null : numbers.Select(x => x.Value).ToArray();
+    }
 }
 
 public abstract class LevelEntry
@@ -162,7 +197,9 @@ public class SlotEntry : LevelEntry
         "Boots1" => L("Boots", "Stiefel"), "Belt1" => L("Belt", "Gürtel"),
         "Amulet1" => L("Amulet", "Amulett"), "Ring1" => L("Left ring", "Ring links"), "Ring2" => L("Right ring", "Ring rechts"),
         "Flask1" => X == 0 ? L("Life flask", "Lebensflask") : L("Mana flask", "Manaflask"),
+        "Flask2" => L("Mana flask", "Manaflask"),
         "Trinket1" => L("Charm", "Talisman") + $" {Math.Max(1, X - 1)}",
+        "Charm1" => L("Charm", "Talisman") + $" {X + 1}",
         _ => InventoryId
     };
 }

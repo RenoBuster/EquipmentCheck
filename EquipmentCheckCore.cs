@@ -105,18 +105,15 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
         _character = _reader.Read();
         if (_character == null) return;
         _builds.UseCharacter(_character.Name);
-        if (_builds.Build is { } chosen)
-        {
-            _reader.NameBuild(chosen);
-            return;
-        }
+        if (_builds.Build is { } chosen) _reader.NameBuild(chosen);
 
-        // Without a build file the socketed gems decide what the character relies on. Keep the object while nothing changes: ratings are cached per build
+        // Without a build file, or if it does not fit, the socketed gems decide what the character relies on. Keep the object while nothing changes: ratings are cached per build
         if (_character.Gems == null) return;
         var gems = string.Join(",", _character.Gems.Where(g => !g.InInventory).Select(g => g.Parent + ">" + g.Key).Order());
         if (gems == _ownGems && _ownBuild != null) return;
         (_ownGems, _ownBuild) = (gems, BuildFile.FromGems(L("Your gems", "Deine Gems"), _character.Gems));
         _reader.NameBuild(_ownBuild);
+        _gearState = default;
     }
 
     private void Safely(string area, Action action) => _safe.Run(area, action);
@@ -130,6 +127,6 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
         $"Resistances: {_character?.Resistance?.Display ?? "unreadable"}\n" +
         $"Defences: {(_character?.Defences is { } d ? $"{d.Life:0} life, {d.Shield:0} energy shield, {d.Armour:0} armour, {d.Evasion:0} evasion, free Spirit {_character.FreeSpirit?.ToString() ?? "?"}" : "unreadable")}\n" +
         $"Gear check: {(_check == null ? "not opened yet" : $"{_check.Total * 100:0}%, {_checkDuration:0} ms")}, font: {(Style.OwnFont ? "Calibri" : "font of the tool")}\n" +
-        $"Mod weights: {(_weights.Measured ? $"measured ({_weights.Build}, {_weights.State})" : $"derived from the skills ({_profile.Describe()})")}\n" +
+        $"Mod weights: {(_weights.Measured ? $"measured ({_weights.Build}, {_weights.State})" + (_weights.Live ? $", {_weights.Sections[0].Mods.Count} mods" : "") : $"derived from the skills ({_profile.Describe()})")}\n" +
         $"Build: {_builds.LoadedName ?? "own gems"} {_builds.Message}";
 }

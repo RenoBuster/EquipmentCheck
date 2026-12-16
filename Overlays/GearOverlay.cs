@@ -21,7 +21,9 @@ public partial class EquipmentCheckCore
     private List<SlotWish> _slotWishes = [];
     private List<GearMark> _gear = [];
     private Dictionary<string, Rating> _wornState;
-    private GearWeights _weights = GearWeights.Empty;
+    private GearWeights _fileWeights = GearWeights.Empty;
+    /// <summary>Measured on the own character. Until that is done or without the core: from a file, otherwise estimates apply.</summary>
+    private GearWeights _weights => PobEnabled && _measuredMods.Weights.Measured ? _measuredMods.Weights : _fileWeights;
     private BuildProfile _profile = BuildProfile.Empty;
     private HashSet<long> _wornAddresses = [];
     private (BuildFile Build, int Level, int Percent) _gearState;
@@ -101,11 +103,11 @@ public partial class EquipmentCheckCore
         if (_build != _gearState.Build)
         {
             _slotWishes = _build.Slots.Select(GearLogic.Read).ToList();
-            _weights = GearWeights.Empty;
-            Safely("Mod weights", () => _weights = GearWeights.Load(System.IO.Path.Join(ConfigDirectory, "weights"), _build.Name));
+            _fileWeights = GearWeights.Empty;
+            Safely("Mod weights", () => _fileWeights = GearWeights.Load(System.IO.Path.Join(ConfigDirectory, "weights"), _build.Name));
         }
 
-        _profile = BuildProfile.From(_build, Level);
+        _profile = BuildProfile.For(_build, _ownBuild, Level);
         _profile.Defences = _character?.Defences;
         _gearState = state;
         _gearCache.Clear();

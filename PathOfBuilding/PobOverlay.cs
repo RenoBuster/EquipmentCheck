@@ -15,6 +15,7 @@ public partial class EquipmentCheckCore
     private readonly Dictionary<(long Address, uint Id, long Hash), ItemData> _pobItems = [];
     private readonly List<CopiedItem> _copied = [];
     private Dictionary<string, ItemData> _pobWorn = [];
+    private readonly PobWeights _measuredMods = new();
     private PobCalculator _calculator;
     private ClipboardWatcher _clipboard;
     private string _pobFingerprint;
@@ -63,8 +64,20 @@ public partial class EquipmentCheckCore
         }
 
         _pobFingerprint = data.Fingerprint;
+        MeasureMods(worn);
         _pobDuration = _pobClock.Elapsed.TotalMilliseconds;
         if (_calculator.Model is { Skills.Count: > 0 } m) Settings.Pob.Skill.SetListValues([PobSettings.Automatic, .. m.Skills.Order()]);
+    }
+
+    // What every mod is worth to this character. Runs in the background, again only after something important has changed
+    private void MeasureMods(Dictionary<string, ItemData> worn)
+    {
+        if (!_calculator.UpToDate) return;
+        // A single level or a new ring hardly shifts the values. Minion builds need up to a minute, so not more often than necessary
+        var key = $"{Level / 3}|{_ownGems}|{_calculator.Model?.Skill}|{worn.GetValueOrDefault("Weapon1")?.Name}";
+        if (!_measuredMods.Update((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old, later: true), worn, Level, _character.Name, key)) return;
+        _gearState = default; // rate everything anew
+        LogMessage($"Path of Building: {_measuredMods.Weights.Sections[0].Mods.Count} mods measured on your character");
     }
 
     private void StopPob()

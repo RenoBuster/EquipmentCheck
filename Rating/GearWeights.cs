@@ -50,6 +50,17 @@ public partial class GearWeights
     public static readonly GearWeights Empty = new();
     public bool Measured => Sections.Count > 0;
 
+    /// <summary>Measured on this very character while playing, not read from a file. Then zero means: brings nothing, whatever the guide says.</summary>
+    [JsonIgnore] public bool Live { get; private init; }
+
+    /// <summary>Weights from measurements on the own character. Places are item classes here.</summary>
+    public static GearWeights Measurement(IEnumerable<Entry> entries)
+    {
+        var g = new GearWeights { Live = true, Build = "your character", State = "just now", Sections = [new Section { From = 0, To = 100, Mods = entries.ToList() }] };
+        g.Prepare();
+        return g;
+    }
+
     /// <summary>"Vaal Guard Battery.json" also applies to "Vaal Guard Battery TEST". The longest matching name wins.</summary>
     public static GearWeights Load(string folder, string build)
     {
@@ -62,22 +73,33 @@ public partial class GearWeights
     public static GearWeights Parse(string json)
     {
         var g = JsonConvert.DeserializeObject<GearWeights>(json) ?? Empty;
-        foreach (var e in g.Sections.SelectMany(x => x.Mods))
+        g.Prepare();
+        return g;
+    }
+
+    private void Prepare()
+    {
+        foreach (var e in Sections.SelectMany(x => x.Mods))
         {
             e.Words = GearLogic.Words(e.Text);
             e.Pattern = PatternOf(e.Text);
         }
-
-        return g;
     }
 
     private Section For(int level) => Sections.FirstOrDefault(x => level >= x.From && level <= x.To);
 
     /// <summary>Measured entry for a mod. Null: not measured.</summary>
-    public Entry Find(string mod, HashSet<string> words, int level)
+    public Entry Find(string mod, HashSet<string> words, int level, string itemClass)
     {
         if (For(level) is not { } a) return null;
         var kind = GearLogic.KindOf(words);
+        if (Live)
+        {
+            var same = PatternOf(mod);
+            var here = a.Mods.Where(x => x.Places.Contains(itemClass)).ToList();
+            return here.FirstOrDefault(x => x.Pattern == same) ?? (kind != ModKind.SkillLevel ? null
+                : here.Concat(a.Mods).Where(x => GearLogic.KindOf(x.Words) == ModKind.SkillLevel && words.IsSubsetOf(x.Words)).MaxBy(x => x.Full.Points / x.Value));
+        }
 
         // Measurements are taken against the bottleneck, so one element is high and the others are at zero.
         // Which one you lack depends on the rest of your gear: all count like the most important one.
@@ -92,7 +114,7 @@ public partial class GearWeights
     }
 
     /// <summary>The most valuable mod that can exist on this slot.</summary>
-    public Entry BestFor(string inventoryId, int level) => Place(inventoryId) is { } place
+    public Entry BestFor(string inventoryId, int level, string itemClass) => (Live ? itemClass : Place(inventoryId)) is { } place
         ? For(level)?.Mods.Where(x => x.Places.Contains(place) && x.Full.Points >= 5).MaxBy(x => x.Full.Points) : null;
 
     private static string Place(string inventoryId) => inventoryId switch
@@ -106,6 +128,8 @@ public partial class GearWeights
         WhitespaceRegex().Replace(Numbers().Replace(GearLogic.Clean(mod).ToLowerInvariant(), "#"), " ").TrimStart('+').Trim();
 
     #region Estimate
+
+    private static readonly HashSet<string> Comfort = ["rarity", "stun", "threshold", "thorn", "regeneration", "regenerate", "killed", "flask", "charm", "radiu", "radius", "requirement", "duration", "glory", "recovery", "mana"];
 
     // Usual height of a decent roll by level, from the measured builds
     private static readonly (int Level, double Life, double Shield, double ShieldPercent, double Resistance)[] Typical =
@@ -140,7 +164,8 @@ public partial class GearWeights
         }
 
         if (words.SetEquals(["increased", "movement", "speed"])) return new ModValue(0, 0, 0, 0.8 * value, false);
-        var full = kind is ModKind.Mana or ModKind.Attribute ? 1 : wishWeight >= 3 ? 7 : wishWeight >= 2 ? 4.5 : 1;
+        // Pleasant, but neither damage nor survival: such a wish must not push aside what makes the character stronger
+        var full = kind is ModKind.Mana or ModKind.Attribute || Comfort.Overlaps(words) ? 1 : wishWeight >= 3 ? 7 : wishWeight >= 2 ? 4.5 : 1;
         return new ModValue(0, 0, 0, full * (goal is > 0 ? Math.Min(2, value / goal.Value) : 1), false);
     }
 

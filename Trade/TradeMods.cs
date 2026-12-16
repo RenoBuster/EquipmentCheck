@@ -72,6 +72,10 @@ public static class TradeMods
 
     public static IReadOnlyDictionary<string, ItemClass> All => Table.Value.Classes;
 
+    private static readonly Lazy<List<HashSet<string>>> AllPatterns = new(() => All.Values.SelectMany(c => c.Mods).DistinctBy(m => m.Pattern).Select(m => m.Words).ToList());
+    /// <summary>The words of every mod that exists on gear.</summary>
+    public static IReadOnlyList<HashSet<string>> Patterns => AllPatterns.Value;
+
     public static ItemClass From(string itemClass) => itemClass == null ? null : Table.Value.Classes.GetValueOrDefault(itemClass);
 
     /// <summary>Base of a unique ("Goldrim" gives "Felt Cap"). Null if unknown.</summary>

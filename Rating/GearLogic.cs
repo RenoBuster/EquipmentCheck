@@ -11,7 +11,8 @@ namespace EquipmentCheck;
 public enum ModKind { Exact, Resistance, EnergyShield, Spirit, Life, Mana, SkillLevel, Attribute }
 
 /// <summary>What the build wants on a slot. Weight: the higher, the more important.</summary>
-public record Wish(string Text, ModKind Kind, HashSet<string> Words, double Weight);
+/// <param name="Loose">The guide only names the kind of mod ("flat damage", "+ levels"): every mod that contains these words fits</param>
+public record Wish(string Text, ModKind Kind, HashSet<string> Words, double Weight, bool Loose = false);
 
 /// <summary>What is known about an item, independent of the game.</summary>
 public record ItemData(string ItemClass, string Name, string UniqueName, int RequiredLevel, List<string> Mods)
@@ -128,6 +129,7 @@ public static partial class GearLogic
 
     public static bool Fits(Wish wish, HashSet<string> mod)
     {
+        if (wish.Loose) return wish.Words.IsSubsetOf(mod) && !mod.Contains("minion") && !mod.Contains("ally") && !mod.Contains("allie") && !mod.Contains("taken");
         var kind = KindOf(mod);
         return wish.Kind switch
         {
@@ -147,11 +149,13 @@ public static partial class GearLogic
     public static SlotWish Read(SlotEntry slot)
     {
         var result = new SlotWish { Slot = slot };
+        // Flasks and charms are not rated. Their hints must not count as wishes for the gear either
+        if (slot.InventoryId.StartsWith("Flask") || slot.InventoryId.StartsWith("Charm") || slot.InventoryId.StartsWith("Trinket")) return result;
         var lines = Markup.PlainText(slot.Note).Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
         var goalFrom = lines.FindIndex(x => x.Equals("Goal", StringComparison.OrdinalIgnoreCase));
         var list = lines.Where(x => NumberingRegex().IsMatch(x)).ToList();
         // Without "Goal" and without a list the hint consists of the goal item only
-        var goalOnly = goalFrom < 0 && list.Count == 0 && lines.Any(x => ModLineRegex().IsMatch(x));
+        var goalOnly = goalFrom < 0 && list.Count == 0 && lines.Any(x => ModLineRegex().IsMatch(x) && Exists(Words(x)));
         var advice = goalOnly ? [] : goalFrom < 0 ? lines : lines.Take(goalFrom).ToList();
         var goal = goalOnly ? lines : goalFrom < 0 ? [] : lines.Skip(goalFrom + 1).ToList();
 
@@ -167,7 +171,7 @@ public static partial class GearLogic
         {
             if (!NumberRegex().IsMatch(z) || UnimportantRegex().IsMatch(z)) continue;
             var words = Words(z);
-            if (words.Count == 0) continue;
+            if (words.Count == 0 || !Exists(words)) continue;
             result.Targets.Add((z, words, Number(z) ?? 0));
             if (!result.Wishes.Any(w => Fits(w, words))) result.Wishes.Add(new Wish(z, KindOf(words), words, 1.5));
         }
@@ -180,16 +184,34 @@ public static partial class GearLogic
         void Fresh(string text)
         {
             if (text.Contains('_')) return; // internal names like "energy_shield_delay_-%"
-            foreach (var part in SplitUp(text))
-            {
-                var words = Words(part);
-                if (words.Count == 0 || result.Wishes.Any(w => w.Words.SetEquals(words))) continue;
-                result.Wishes.Add(new Wish(part.TrimEnd('.'), KindOf(words), words, rank < 2 ? 3 : 2));
-            }
+            var parts = SplitUp(text).Select(x => (Text: x, Wish: Understand(x))).ToList();
+            // "Health and resistances", "Prioritize highest physical dps": not a mod line, but the words in it say what is meant
+            // If it is a mod that does not exist on ordinary items ("#% increased Energy Shield from Equipped Body Armour"), only its core counts
+            if (parts.All(x => x.Wish == null)) parts = Keywords(text).Take(text.Contains('#') || NumberRegex().IsMatch(text) ? 1 : 9).Select(x => (Text: x, Wish: Understand(x))).ToList();
+            foreach (var (_, wish) in parts)
+                if (wish != null && !result.Wishes.Any(w => w.Words.SetEquals(wish.Words))) result.Wishes.Add(wish);
+            if (parts.Any(x => x.Wish != null)) rank++;
+        }
 
-            rank++;
+        Wish Understand(string text)
+        {
+            var words = Words(text);
+            // "Increased Health", "Increased Resistances": written like this by many guides, meant are the usual mods
+            if (words.Count == 2 && words.Contains("increased") && KindOf([.. words.Except(["increased"])]) is not ModKind.Exact) words.Remove("increased");
+            if (words.Count == 0) return null;
+            var weight = rank < 2 ? 3 : 2;
+            var wish = new Wish(text.TrimEnd('.'), KindOf(words), words, weight);
+            if (Exists(words) || wish.Kind != ModKind.Exact && words.Count == 1) return wish;
+            // "Level of all Skills", "flat damage to attacks"
+            if (words.Contains("level") && words.Contains("skill")) return wish with { Words = ["level", "skill"], Loose = true };
+            if (words.Contains("damage") && (words.Contains("flat") || words.Contains("add"))) return wish with { Words = ["add", .. words.Except(["flat"])], Loose = true } is var flat && Exists(flat) ? flat : null;
+            return null;
         }
     }
+
+    /// <summary>Is there a mod on gear that this means? Guides also contain explanations, base names and special properties of uniques.</summary>
+    private static bool Exists(HashSet<string> words) => Exists(new Wish("", KindOf(words), words, 1));
+    private static bool Exists(Wish wish) => TradeMods.Patterns.Any(m => Fits(wish, m));
 
     // "Allies have increased Critical Hit Chance and Attack Speed" are two mods on the item
     private static IEnumerable<string> SplitUp(string text)
@@ -202,23 +224,38 @@ public static partial class GearLogic
     private static readonly (Regex Pattern, string Wish)[] Vocabulary =
     [
         (new Regex(@"level of all [a-z ]*?skills", RegexOptions.IgnoreCase), null),
+        (new Regex(@"\+ ?(gem |skill )?levels?\b(?! of all)|\blevels of (all )?skills|\+\d* (to )?(skill|gem)s?\b", RegexOptions.IgnoreCase), "Level of Skills"),
+        (new Regex(@"\bflat (physical|phys|fire|cold|lightning|elemental|added)?\s*(damage|dmg)\b|\badded damage\b", RegexOptions.IgnoreCase), "flat Damage"),
+        (new Regex(@"\bphys(ical)? (dps|damage|dmg)\b(?! (is|taken|reduction|thorns))", RegexOptions.IgnoreCase), "increased Physical Damage"),
+        (new Regex(@"\bcrit(ical)?( hit| strike)? chance\b", RegexOptions.IgnoreCase), "increased Critical Hit Chance"),
+        (new Regex(@"\baccuracy\b", RegexOptions.IgnoreCase), "Accuracy Rating"),
+        (new Regex(@"\b(item rarity|rarity of items|increased rarity|magic find)\b|\bMF\b", RegexOptions.IgnoreCase), "increased Rarity of Items found"),
+        (new Regex(@"\barmou?r\b(?!.{0,12}(base|bases|piece))", RegexOptions.IgnoreCase), "Armour"),
+        (new Regex(@"\bevasion\b", RegexOptions.IgnoreCase), "Evasion Rating"),
         (new Regex(@"minions deal increased damage", RegexOptions.IgnoreCase), null),
         (new Regex(@"minions have increased critical hit chance", RegexOptions.IgnoreCase), null),
-        (new Regex(@"movement speed", RegexOptions.IgnoreCase), "increased Movement Speed"),
+        (new Regex(@"\bmove(ment)? ?speed\b|\bMS\b", RegexOptions.IgnoreCase), "increased Movement Speed"),
         (new Regex(@"cast speed", RegexOptions.IgnoreCase), "increased Cast Speed"),
         (new Regex(@"attack speed", RegexOptions.IgnoreCase), "increased Attack Speed"),
         (new Regex(@"spell damage", RegexOptions.IgnoreCase), "increased Spell Damage"),
-        (new Regex(@"energy shield", RegexOptions.IgnoreCase), "Energy Shield"),
+        (new Regex(@"(?i:energy shield)|\bES\b"), "Energy Shield"),
         (new Regex(@"\bspirit\b", RegexOptions.IgnoreCase), "Spirit"),
-        (new Regex(@"\blife\b", RegexOptions.IgnoreCase), "maximum Life"),
-        (new Regex(@"\bmana\b", RegexOptions.IgnoreCase), "maximum Mana"),
-        (new Regex(@"\bresistances?\b", RegexOptions.IgnoreCase), "Resistance")
+        (new Regex(@"\b(life|health|hp)\b", RegexOptions.IgnoreCase), "maximum Life"),
+        (new Regex(@"\bmana\b(?! (cost|regen))", RegexOptions.IgnoreCase), "maximum Mana"),
+        (new Regex(@"\b(resistances?|resists?|res)\b", RegexOptions.IgnoreCase), "Resistance")
     ];
 
     /// <summary>"Spirit first, then +Level of all Minion Skills." gives the wishes in the order of the sentence.</summary>
-    private static IEnumerable<string> Keywords(string sentence) => Vocabulary
-        .Select(v => (Hits: v.Pattern.Match(sentence), v.Wish)).Where(x => x.Hits.Success)
-        .OrderBy(x => x.Hits.Index).Select(x => x.Wish ?? x.Hits.Value);
+    private static IEnumerable<string> Keywords(string sentence)
+    {
+        var until = 0;
+        foreach (var (match, wish) in Vocabulary.Select(v => (Match: v.Pattern.Match(sentence), v.Wish)).Where(x => x.Match.Success).OrderBy(x => x.Match.Index).ThenByDescending(x => x.Match.Length))
+        {
+            if (match.Index < until) continue; // "Critical Hit Chance" in "Minions have increased Critical Hit Chance" is not a second wish
+            until = match.Index + match.Length;
+            yield return wish ?? match.Value;
+        }
+    }
 
     #endregion
 
@@ -258,19 +295,25 @@ public static partial class GearLogic
         var allTargets = activeOnes.SelectMany(s => s.Targets).ToList();
         foreach (var slotId in slotIds.Where(x => !IsWeaponSlot(x) && !x.StartsWith("Flask") && activeOnes.All(s => s.Slot.InventoryId != x)))
             activeOnes.Add(new SlotWish { Slot = new SlotEntry { InventoryId = slotId } });
-        if (profile.Known && slotIds.Any(IsWeaponSlot) && !activeOnes.Any(s => IsWeaponSlot(s.Slot.InventoryId)))
+        if ((profile.Known || weights.Live) && slotIds.Any(IsWeaponSlot) && !activeOnes.Any(s => slotIds.Contains(s.Slot.InventoryId)))
             activeOnes.Add(new SlotWish { Slot = new SlotEntry { InventoryId = slotIds[0] } });
         if (slotIds.Length == 0) return Evaluate(null, item, buildwide, minShare, weights, level, allTargets, profile);
         return activeOnes.Where(s => slotIds.Contains(s.Slot.InventoryId) && ClassFits(s))
             .Select(s => Evaluate(s, item, buildwide, minShare, weights, level, allTargets, profile)).OrderByDescending(x => x.Points).FirstOrDefault();
 
-        bool ClassFits(SlotWish s)
-        {
-            if (!IsWeaponSlot(s.Slot.InventoryId)) return true;
-            var expected = s.Names.Append(s.Slot.UniqueName).Where(x => !string.IsNullOrEmpty(x)).Select(classOfBase).Where(x => x != null).ToHashSet();
-            return expected.Count == 0 || expected.Contains(item.ItemClass) || s.Slot.UniqueName != null && s.Slot.UniqueName == item.UniqueName;
-        }
+        bool ClassFits(SlotWish s) => NamesClass(s, item.ItemClass, classOfBase) || s.Slot.UniqueName != null && s.Slot.UniqueName == item.UniqueName;
     }
+
+    private static bool NamesClass(SlotWish s, string itemClass, Func<string, string> classOfBase)
+    {
+        if (!IsWeaponSlot(s.Slot.InventoryId)) return true;
+        var expected = s.Names.Append(s.Slot.UniqueName).Where(x => !string.IsNullOrEmpty(x)).Select(classOfBase).Where(x => x != null).ToHashSet();
+        return expected.Count == 0 || expected.Contains(itemClass);
+    }
+
+    /// <summary>The hints that apply to this kind of item. What the guide says about a wand is no measure for the staff you use.</summary>
+    public static List<SlotWish> ForClass(List<SlotWish> slots, string itemClass, Func<string, string> classOfBase) =>
+        SlotNames(itemClass) is { } own && own.Any(IsWeaponSlot) ? slots.Where(s => !own.Contains(s.Slot.InventoryId) || NamesClass(s, itemClass, classOfBase)).ToList() : slots;
 
     /// <summary>Weapon and offhand types the build names at this level ("Rattling Sceptre" gives Sceptre).</summary>
     public static HashSet<string> ExpectedClasses(List<SlotWish> slots, int level, Func<string, string> classOfBase) => slots
@@ -321,23 +364,26 @@ public static partial class GearLogic
 
         b.Hits = b.Hits.OrderByDescending(x => x.Points).ToList();
         b.Missing = slot?.Wishes.Where(w => w.Weight >= 2 && b.Hits.All(t => !Fits(w, Words(t.Mod)))).ToList() ?? [];
-        if (slot != null && weights.BestFor(slot.Slot.InventoryId, level) is { } top && !b.Hits.Any(t => KindOf(Words(t.Mod)) == KindOf(top.Words) && (KindOf(top.Words) != ModKind.Exact || Words(t.Mod).SetEquals(top.Words))))
+        if (slot != null && weights.BestFor(slot.Slot.InventoryId, level, item.ItemClass) is { } top && !b.Hits.Any(t => KindOf(Words(t.Mod)) == KindOf(top.Words) && (KindOf(top.Words) != ModKind.Exact || Words(t.Mod).SetEquals(top.Words))))
             b.Top = top;
         return b;
 
         Hit Values(string mod, HashSet<string> words, Wish own, Wish wish)
         {
             var number = Number(mod) ?? 1;
-            var entry = weights.Find(mod, words, level);
+            var entry = weights.Find(mod, words, level, item.ItemClass);
             var measured = entry != null && entry.Full.Points > 0.05;
+            // Measured on this character and found to bring nothing. Then neither guide nor profile can make it valuable
+            var useless = weights.Live && entry != null && !measured;
             var weapon = SlotNames(item.ItemClass) is { Length: > 0 } pl && pl[0].StartsWith("Weapon");
-            var fromProfile = measured ? null : profile.Value(words, number, level, weapon, item);
+            var fromProfile = measured || useless ? null : profile.Value(words, number, level, weapon, item);
             // Not in the hints, but measurement or profile show a clear benefit: counts too
             var benefit = measured ? (entry.Full * (number / entry.Value)).Points : fromProfile?.Points ?? 0;
             if (wish == null && benefit < 1.5 && !BaseMod(words)) return null;
 
             var goal = (slot == null ? null : GoalValue(slot.Targets, words)) ?? (own == null ? null : GoalValue(allTargets, words));
-            var value = measured ? entry.Full * Math.Min(3, number / entry.Value) : fromProfile is { Points: > 0.05 } pw ? pw : GearWeights.Estimate(words, number, level, wish?.Weight ?? 2, goal);
+            var value = measured ? entry.Full * Math.Min(3, number / entry.Value) : fromProfile is { Points: > 0.05 } pw ? pw
+                : useless || fromProfile != null ? new ModValue(0, 0, 0, wish == null ? 0 : 0.5, false) : GearWeights.Estimate(words, number, level, wish?.Weight ?? 2, goal);
             // Height of the roll: against the goal of the build, otherwise against a usual roll
             var height = goal is > 0 ? number / goal.Value : measured ? number / entry.Value : 1;
             var kind = KindOf(words);
@@ -352,9 +398,9 @@ public static partial class GearLogic
             return new Hit(mod, value, goal, tooLow ? 0 : weight * Math.Clamp(height, 0.34, 1.25), own == null, tooLow);
         }
 
-        // Without gear hints in the build file: life, resistances and energy shield help everyone. Movement Speed on boots always counts
+        // Life, resistances and energy shield help everyone, even if the guide does not mention them. Movement Speed on boots always counts
         bool BaseMod(HashSet<string> w) => item.ItemClass == "Boots" && w.SetEquals(["increased", "movement", "speed"]) ||
-            slot is { Wishes.Count: 0 } && KindOf(w) is ModKind.Life or ModKind.Resistance or ModKind.EnergyShield;
+            slot != null && KindOf(w) is ModKind.Life or ModKind.Resistance or ModKind.EnergyShield;
     }
 
     // Goal value for exactly this mod, for resistances that of another element if need be.

@@ -62,6 +62,49 @@ await Group("build", () =>
     return Task.CompletedTask;
 });
 
+await Group("guides", () =>
+{
+    // What public build files look like: the official example of the game, guides written for people, copies of finished gear
+    var official = BuildFile.Parse("""
+        { "name": "Example", "passives": ["melee17", { "id": "strength17", "additional_text": "<m>{<red>{Strength}}" }], "skills": ["Metadata/Items/Gems/SkillGemEarthquake",
+          { "id": "Metadata/Items/Gems/SkillGemBoneshatter", "level_interval": 12, "support_skills": ["Metadata/Items/Gems/SupportGemFastForward", { "id": "Metadata/Items/Gems/SupportGemTireless", "level_interval": [20, 40] }] }],
+          "inventory_slots": [{ "inventory_id": "Helm1" }] }
+        """);
+    Test("entries may be just an id", official.Passives.Count == 2 && official.Passives[0].Id == "melee17" && official.Skills.Count == 2 && official.Skills[1].Supports.Count == 2 && official.Skills[1].Supports[0].Key == "supportgemfastforward");
+    Test("a level may be a single number", official.Skills[1].From == 12 && official.Skills[1].To == 100 && official.Skills[1].Supports[1].To == 40 && official.Skills[0].IsActive(1));
+    Test("broken parts do not break the file", BuildFile.Parse("""{ "passives": [5, null, "a"], "skills": null, "inventory_slots": [{ "inventory_id": "Helm1", "level_interval": "x" }] }""") is { Passives.Count: 1, Skills.Count: 0, Slots.Count: 1 });
+
+    SlotWish Read(string text, string slot = "Ring1") => GearLogic.Read(new SlotEntry { InventoryId = slot, Note = text });
+    bool Wants(SlotWish s, string mod) => s.Wishes.Any(w => GearLogic.Fits(w, GearLogic.Words(mod)));
+    var vague = Read("<silver>{Any Ring}\n\n<grey>{Stat Priority\n-------------------\n1. Flat damage to attacks\n2. Increased Health\n3. Increased Resistances}");
+    Test("'Increased Health' means life, 'Increased Resistances' any resistance", Wants(vague, "+50 to maximum Life") && Wants(vague, "+20% to Cold Resistance"));
+    Test("'Flat damage to attacks' means every element", Wants(vague, "Adds 3 to 7 Fire damage to Attacks") && Wants(vague, "Adds 3 to 7 Physical Damage to Attacks") && !Wants(vague, "#% increased Spell Damage"));
+    var chat = Read("+ levels, life + res, 30% MS", "Boots1");
+    Test("chat style", Wants(chat, "+2 to Level of all Spell Skills") && Wants(chat, "+50 to maximum Life") && Wants(chat, "+20% to Fire Resistance") && Wants(chat, "20% increased Movement Speed"), string.Join(", ", chat.Wishes.Select(w => w.Text)));
+    Test("explanations are not wishes", Read("Buy the level 28 bow in town and add 2 sockets", "Weapon1").Wishes.Count == 0 && Read("10% - lvl 1\n15% - lvl 16", "Boots1").Wishes.Count == 0);
+    Test("minion crit is not your own crit", !Wants(Read("Minions have increased Critical Hit Chance."), "20% increased Critical Hit Chance"));
+
+    // A poor guide must never hide what the character needs
+    GearCheck Check(params (string Slot, string Text)[] notes) => GearCheck.Evaluate(notes.Select(n => Read(n.Text, n.Slot)).ToList(), worn, _ => null, GearWeights.Empty, profile, options);
+    var none = Check();
+    var poor = Check([.. GearCheck.SlotNames.Select(s => (s, "1. #% increased Rarity of Items found\n2. +# to Stun Threshold\n3. Adds # to # Physical Damage to Attacks"))]);
+    double Ideal(GearCheck c, string slot) => c.States.First(s => s.SlotId == slot).Ideal;
+    Test("useless wishes do not change the advice", none.Quick.Select(s => s.SlotId).Order().SequenceEqual(poor.Quick.Select(s => s.SlotId).Order()), string.Join(", ", poor.Quick.Select(s => s.SlotId)));
+    Test("resistances stay wanted even if the guide forgets them", poor.States.First(s => s.SlotId == "Gloves1").Mods.Any(m => m.Text.Contains("Fire Resistance")) && Math.Abs(Ideal(poor, "Gloves1") / Ideal(none, "Gloves1") - 1) < 0.35);
+
+    var foreign = BuildFile.Parse("""{ "skills": ["Metadata/Items/Gems/SkillGemEarthquake", "Metadata/Items/Gems/SkillGemBoneshatter"] }""");
+    Test("a guide for another build: the socketed gems count", BuildProfile.For(foreign, build, 27).Minion > 0.9);
+    Test("a guide without skills: the socketed gems count", BuildProfile.For(BuildFile.Parse("{}"), build, 27).Minion > 0.9);
+    Test("a fitting guide decides itself", BuildProfile.For(BuildFile.Parse("""{ "skills": ["Metadata/Items/Gems/SkillGemSkeletalArsonist", "Metadata/Items/Gems/SkillGemEarthquake"] }"""), build, 27).Attack > 0.5);
+
+    // The guide names another weapon type than the one that is worn: both are considered
+    var staff = new Dictionary<string, ItemData>(worn) { ["Weapon1"] = Item("Staff", "Ashen Staff", "20% increased Cast Speed") };
+    var both = GearCheck.Evaluate([Read("Attuned Wand\n1. +# to Level of all Spell Skills", "Weapon1")], staff, n => n == "Attuned Wand" ? "Wand" : null, GearWeights.Empty,
+        BuildProfile.From(BuildFile.Parse("""{ "skills": ["Metadata/Items/Gems/SkillGemSpark"] }"""), 27), options).States.First(s => s.SlotId == "Weapon1");
+    Test("worn and wanted weapon type are both rated", both.ItemClass == "Wand" && both.WornType is { ItemClass: "Staff", Full.Mods.Count: > 1 }, $"{both.ItemClass}, {both.WornType?.ItemClass}");
+    return Task.CompletedTask;
+});
+
 await Group("rating", () =>
 {
     Test("markup is removed", GearLogic.Clean("+14% to [Resistances|Fire Resistance]") == "+14% to Fire Resistance");
@@ -187,6 +230,20 @@ await Group("core", async () =>
     Console.WriteLine("       quick wins: " + string.Join(", ", check.Quick.Select(s => $"{s.SlotId} +{s.PointsSimple:0}")) + " | biggest gains: " + string.Join(", ", check.Big.Select(s => $"{s.SlotId} +{s.PointsFull:0}")));
     Test("quick wins are wins", check.Quick.Count > 0 && check.Quick.All(s => s.PointsSimple >= 3));
     Test("the helmet with +2 is not a quick win", check.Quick.All(s => s.SlotId != "Helm1"));
+
+    var clock = Stopwatch.StartNew();
+    var mods = new PobWeights();
+    Test("every mod is measured on the character", await Until(() => mods.Update((slot, fresh, old) => core.Fetch(slot, fresh, old, later: true), worn, 27, "sample", "a"), 240));
+    var entries = mods.Weights.Sections[0].Mods;
+    Console.WriteLine($"       {entries.Count} mods in {clock.Elapsed.TotalSeconds:0} s, best: " + string.Join(", ", entries.OrderByDescending(m => m.Full.Points).Take(4).Select(m => $"{m.Text} {m.Full.Points:0.0}")));
+    double Worth(string mod, string itemClass) => GearLogic.Rate(noWishes, Item(itemClass, "", mod), 27, _ => null, 0, mods.Weights, profile)?.Points ?? 0;
+    Test("minion levels are worth a lot, attack damage nothing", Worth("+1 to Level of all Minion Skills", "Amulet") > 5 && Worth("Adds 3 to 7 Physical Damage to Attacks", "Ring") < 0.5);
+    SlotWish[] poorGuide = [.. GearCheck.SlotNames.Select(s => GearLogic.Read(new SlotEntry { InventoryId = s, Note = "1. Adds # to # Physical Damage to Attacks\n2. #% increased Rarity of Items found\n3. #% increased Attack Speed" }))];
+    var (plain, misled) = (GearCheck.Evaluate(noWishes, worn, _ => null, mods.Weights, profile, options), GearCheck.Evaluate([.. poorGuide], worn, _ => null, mods.Weights, profile, options));
+    await Until(() => plain.Measure((slot, fresh, old) => core.Fetch(slot, fresh, old), new HashSet<string>()) & misled.Measure((slot, fresh, old) => core.Fetch(slot, fresh, old), new HashSet<string>()));
+    double Best(GearCheck c) => c.Quick.Concat(c.Big).Sum(s => s.PointsFull);
+    Test("a poor guide costs nothing", Best(misled) > Best(plain) * 0.95, $"{Best(misled):0} against {Best(plain):0} without a guide");
+    Test("another character starts from scratch", !mods.Update((_, _, _) => null, worn, 27, "other", "a") && !mods.Weights.Measured);
 });
 
 Console.WriteLine(failed == 0 ? "\nALL TESTS PASSED" : $"\n{failed} FAILED");

@@ -190,8 +190,9 @@ public static class TradeSearch
     public static List<(TradeMods.Mod Mod, double Typical, double Points)> Rated(TradeMods.ItemClass k, string itemClass, List<SlotWish> slots, Func<string, string> classOfBase,
         GearWeights weights, BuildProfile profile, ItemData worn, TradeOptions o, bool withoutWeaponDamage)
     {
+        slots = GearLogic.ForClass(slots, itemClass, classOfBase);
         // A single minion skill on the side does not make a minion build
-        var noMinions = profile.Known && profile.Minion < 0.3 && !slots.Any(s => s.Slot.IsActive(o.Level) && s.Wishes.Any(w => w.Words.Contains("minion")));
+        var noMinions = !weights.Live && profile.Known && profile.Minion < 0.3 && !slots.Any(s => s.Slot.IsActive(o.Level) && s.Wishes.Any(w => w.Words.Contains("minion")));
         var all = new List<(TradeMods.Mod Mod, double Typical, double Points)>();
         foreach (var m in k.Mods)
         {
@@ -393,7 +394,7 @@ public static class TradeSearch
 
     public static bool IsMartialWeapon(string itemClass) => GearLogic.SlotNames(itemClass) is { Length: > 0 } p && p[0].StartsWith("Weapon") && itemClass is not ("Wand" or "Staff" or "Sceptre");
 
-    private static bool IsWeaponDamage(HashSet<string> w) => w.Contains("add") && w.Contains("damage") && !w.Contains("attack") ||
+    public static bool IsWeaponDamage(HashSet<string> w) => w.Contains("add") && w.Contains("damage") && !w.Contains("attack") ||
         w.SetEquals(["increased", "physical", "damage"]) || w.SetEquals(["increased", "attack", "speed"]);
 
     /// <summary>Energy shield of an armour piece including its own mods, at full quality as on the trade site.</summary>

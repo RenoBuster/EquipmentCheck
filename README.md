@@ -25,7 +25,9 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 2. Restart ExileCore2 and enable **Equipment Check**.
 3. Open your inventory and press **Gear check** above the weapon slot.
 
-A `.build` file is optional. Without one, your socketed gems decide what you rely on. With one (from the game's Build Planner folder) the plugin also knows which mods the author wants on which slot.
+A `.build` file is optional. Without one, your socketed gems decide what you rely on. With one (from the game's Build Planner folder) the plugin also knows which weapons, uniques and special mods the author has in mind.
+
+**The guide does not have to be good.** Once your character is rebuilt, every mod that exists on gear is measured on it once, in the background. These numbers decide about colours, gear check and trade search. The guide is a hint, not the judge. So "life + res", a copy of somebody's endgame gear or a file without any gear leads to the same advice as a detailed guide.
 
 On the trade site click **Sum** in the results to see the strongest item first. The site does not allow links to set that.
 
@@ -33,6 +35,7 @@ On the trade site click **Sum** in the results to see the strongest item first. 
 
 - The measurements need an **English game client**. With other languages you get estimates.
 - The core runs as its own process `luahost.exe` with low priority and about 500 MB of memory. It stops after ten minutes without work. Its source is in [core/host](core/host).
+- Measuring all mods takes 2 to 5 seconds, for minion builds up to a minute. It is repeated after about three levels or when you change gems or weapon. Until then estimates apply.
 - If it measures the wrong skill, choose another one under **Skill to measure**.
 - You need to be logged in on the trade site, weighted searches are not available to guests.
 - ExileCore2 reads the memory of the game. That is against the terms of the publisher. Use it at your own risk.
@@ -43,11 +46,23 @@ Tested with publicly shared builds. Each recommendation was checked against the 
 
 | Check | Result |
 |---|---|
-| Quick wins that really were wins, 14 early mappers (level 64 to 86) | 17 of 17 |
-| The same for all 62 builds | 51 of 57 |
+| Quick wins that really were wins, 14 early mappers (level 64 to 86) | 19 of 19 |
+| The same for 42 builds whose original file measures the same skill | 44 of 44 |
+| The same for all 61 builds. In the others the file was saved with another skill selected | 58 of 67 |
 | Share of the possible gain the recommendations reach, early mappers | 98 % |
-| The same for finished endgame builds | 82 % |
+| The same for finished endgame builds | 78 % |
 | 79 real trade offers, same verdict as the original build | 94 % |
+
+How much does the quality of the guide matter? The same 14 characters, each with different guides. 100 % is the best advice any of them led to.
+
+| Guide | Share of the possible gain |
+|---|---|
+| None | 94 % |
+| Only words such as "life + res" | 94 % |
+| Official example of the game, written for a warrior | 94 % |
+| Nothing but item rarity and stun threshold | 94 % |
+| Copy of finished endgame gear | 95 to 97 % |
+| Stat priority list for another class | 98 % |
 
 Known limits: movement speed cannot be valued by Path of Building and counts extra. The plugin cannot read which spectre you raised or which passives belong to which weapon set. Conditions such as "enemy is frozen" are not assumed.
 

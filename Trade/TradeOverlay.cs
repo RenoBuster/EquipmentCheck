@@ -62,7 +62,7 @@ public partial class EquipmentCheckCore
         {
             if (ui.InventoryPanel[index] is not { Address: not 0 } element) continue;
             var has = worn.GetValueOrDefault(slotId);
-            var itemClass = GearLogic.ClassForSlot(_slotWishes, slotId, Level, _reader.ClassOfBase, has?.ItemClass, _profile);
+            var itemClass = CheckedClass(slotId, has) ?? GearLogic.ClassForSlot(_slotWishes, slotId, Level, _reader.ClassOfBase, has?.ItemClass, _profile);
             // The attributes given by the old item are missing after the swap
             var o = WithoutAttributesOf(options, has);
             TradeLink exact = null, wide = null, expensive = null;
@@ -84,6 +84,10 @@ public partial class EquipmentCheckCore
         var best = result.Where(k => k.Closable.Values.Sum() >= 8).OrderByDescending(Suitability).Take(2).Select(k => k.SlotId).ToHashSet();
         return result.Select(k => k with { Recommended = best.Contains(k.SlotId) }).ToList();
     }
+
+    // Search and gear check must mean the same weapon type. The check has measured which one brings more
+    private string CheckedClass(string slotId, ItemData has) =>
+        _check is { Measured: true } && _check.States.FirstOrDefault(s => s.SlotId == slotId) is { } state && PobText.From(state.Item) == PobText.From(has) ? state.ItemClass : null;
 
     private TradeOptions CurrentTradeOptions()
     {

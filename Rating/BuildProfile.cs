@@ -68,6 +68,25 @@ public class BuildProfile
         double Share(double x) => Math.Pow(x / p._strongest, 2);
     }
 
+    /// <summary>
+    /// The profile that fits the character. The guide decides, because it also knows what comes next. If it names no skills,
+    /// or none of its damage skills is socketed, it does not describe this character: then the socketed gems count.
+    /// </summary>
+    /// <param name="socketed">Build made from the socketed gems, see <see cref="BuildFile.FromGems"/>. Null: unreadable</param>
+    public static BuildProfile For(BuildFile guide, BuildFile socketed, int level)
+    {
+        var fromGuide = From(guide, level);
+        if (socketed == null || ReferenceEquals(guide, socketed)) return fromGuide;
+        var fromGems = From(socketed, level);
+        if (!fromGems.Known || fromGems._strongest < 1) return fromGuide;
+        if (!fromGuide.Known) return fromGems;
+        var own = socketed.Skills.Where(DealsDamage).Select(s => s.Key).ToHashSet();
+        var planned = guide.Skills.Where(DealsDamage).ToList();
+        return own.Count == 0 || planned.Count == 0 || planned.Any(s => own.Contains(s.Key)) ? fromGuide : fromGems;
+    }
+
+    private static bool DealsDamage(SkillEntry s) => GemTiers.Traits(s.Key) is { Count: > 0 } t && (IsMinion(t) || !t.Contains("persistent") && !SupportTraits.Any(t.Contains));
+
     private static bool IsMinion(HashSet<string> m) => m.Contains("minion") || m.Contains("companion");
 
     /// <summary>Share of the damage dealt by skills with all these traits, 0 to 1.</summary>
