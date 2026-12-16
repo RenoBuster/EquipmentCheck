@@ -27,6 +27,8 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 
 A `.build` file is optional. Without one, your socketed gems decide what you rely on. With one (from the game's Build Planner folder) the plugin also knows which weapons, uniques and special mods the author has in mind.
 
+No file yet? Open **Import a Path of Building link** at the top of the settings and paste a link from pobb.in, poe.ninja, maxroll.gg or another known site. The plugin makes a build file for you and the game's own Build Planner. Existing files are never changed, and the site is only contacted when you press the button.
+
 **The guide does not have to be good.** Once your character is rebuilt, every mod that exists on gear is measured on it once, in the background. These numbers decide about colours, gear check and trade search. The guide is a hint, not the judge. So "life + res", a copy of somebody's endgame gear or a file without any gear leads to the same advice as a detailed guide.
 
 On the trade site click **Sum** in the results to see the strongest item first. The site does not allow links to set that.

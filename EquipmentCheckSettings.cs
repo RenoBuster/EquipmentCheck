@@ -17,7 +17,7 @@ public class EquipmentCheckSettings : ISettings, IBuildChoice
     [Menu("Language", "Auto follows the language of the game client. English is used for every client that is not German.")]
     public ListNode Language { get; set; } = new() { Values = [Texts.Auto, Texts.English, Texts.GermanName], Value = Texts.Auto };
 
-    [Menu("Build folder", "BuildPlanner folder of the Windows user who runs the game. Empty = search automatically. It is only read.")]
+    [Menu("Build folder", "BuildPlanner folder of the Windows user who runs the game. Empty = search automatically. Existing files are never changed.")]
     public TextNode BuildFolder { get; set; } = new("");
 
     [Menu("Build", "Optional. A .build file tells which mods you want on which slot. Without one your socketed gems decide. Remembered per character.")]

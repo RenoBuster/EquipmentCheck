@@ -19,6 +19,7 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
     private SafeRunner _safe;
     private FontLoader _font;
     private BuildLibrary _builds;
+    private BuildImport _import;
     private GearReader _reader;
     private EquippedCharacter _character;
     private BuildFile _ownBuild;
@@ -38,6 +39,7 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
         _reader = new GearReader(GameController, _safe.Report, m => LogMessage(m));
         _builds = new BuildLibrary(Settings, m => LogMessage(m), _safe.Report, EquipmentCheckSettings.OwnGems);
         _builds.Changed += () => _readClock.Reset();
+        _import = new BuildImport(_builds, m => LogMessage(m), _safe.Report);
         foreach (var key in new[] { Settings.Check.Hotkey, Settings.Trade.Hotkey })
         {
             Input.RegisterKey(key.Value);
@@ -101,6 +103,13 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
             CheckCopies();
             if (_copied.Count > 0 && PobEnabled && !DrawCopies(_copied, _calculator.Ready)) _copied.Clear();
         });
+    }
+
+    public override void DrawSettings()
+    {
+        if (ImGui.CollapsingHeader(L("Import a Path of Building link", "Path-of-Building-Link importieren") + "###pobimport"))
+            Safely("Import build", () => _import.Draw(Math.Min(560, ImGui.GetContentRegionAvail().X - 8), _character?.Name));
+        base.DrawSettings();
     }
 
     private void UpdateCharacter()

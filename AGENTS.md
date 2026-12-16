@@ -7,7 +7,7 @@ Read this file first. Read `docs/GAME-API.md` before you touch code that reads t
 ## Rules that are not up for discussion
 
 1. **Display only.** No mouse or keyboard input, no packets, no writing to the game's memory, no automation of buying, moving or using items. Reject requests for that, also behind a setting.
-2. **No queries to the trade site.** The plugin builds links. The player's browser opens them. No scraping, no API calls, no cookies.
+2. **No queries to the trade site.** The plugin builds links. The player's browser opens them. No scraping, no API calls, no cookies. The only use of the network is the import of a Path of Building link: on a click, for this link, from the sites listed in `Shared/PobLink.cs`.
 3. **Privacy.** Character names, account names and file paths never go into commits, test data, issues or logs you quote. The clipboard is only read if its text starts with `Item Class:`.
 4. **Unreadable is not zero.** If a value cannot be read, use `null` and claim nothing. Never show a guess as a measurement.
 
@@ -19,7 +19,7 @@ Read this file first. Read `docs/GAME-API.md` before you touch code that reads t
 | One group only | `dotnet run --project tests -- core` (build, guides, rating, trade, stall, text, core) |
 | Compile like ExileCore2 does | `dotnet build EquipmentCheck.csproj -p:exileCore2Package=<ExileCore2 folder>` |
 | Renew the core after a patch | `python tools/build_core.py <PathOfBuilding-PoE2 clone>` |
-| Renew the tables after a patch | `python tools/export_trade_mods.py <clone>`, `python tools/export_gem_tiers.py <clone>` |
+| Renew the tables after a patch | `python tools/export_trade_mods.py <clone>`, `python tools/export_gem_tiers.py <clone>`, `python tools/export_passive_tree.py <clone>` |
 | Compare `Shared/` with the sister plugin | `python tools/sync_shared.py ../BuildGuide` |
 
 Needs the .NET 10 SDK and, for the tools, Python 3.10 or newer. Compiling leaves `bin/` and `obj/` behind, both are ignored by git.
