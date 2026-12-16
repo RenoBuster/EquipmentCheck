@@ -214,8 +214,11 @@ public partial class EquipmentCheckCore
         Style.Heading(L($"{SlotName(s)}: yours and the goal", $"{SlotName(s)}: deins und das Ziel"));
         if (s.Measured)
         {
-            foreach (var (title, g, speed) in new[] { (L("Ordinary item", "Gewöhnliches Teil"), s.GainSimple, s.SpeedSimple), (L("Very good item", "Sehr gutes Teil"), s.GainFull, s.SpeedFull) })
-                Style.Line(title, PobText.Short(g) + (speed >= 2 ? L(", speed", ", Tempo") : ""), width, NoteBox.Grey, GainColour(g.Points + speed));
+            // Only the way up: an item weaker than your own is of no use to anybody, so it is not mentioned
+            var (simple, full) = (s.GainSimple.Points + s.SpeedSimple, s.GainFull.Points + s.SpeedFull);
+            foreach (var (title, g, speed, show) in new[] { (L("Ordinary item", "Gewöhnliches Teil"), s.GainSimple, s.SpeedSimple, simple > 0.5), (L("Very good item", "Sehr gutes Teil"), s.GainFull, s.SpeedFull, full > 0.5 && full > simple) })
+                if (show) Style.Line(title, PobText.Short(g) + (speed >= 2 ? L(", speed", ", Tempo") : ""), width, NoteBox.Grey, GainColour(g.Points + speed));
+            if (simple <= 0.5 && full <= 0.5) NoteBox.Text(L("Nothing better to expect at your level. Keep it.", "Auf deinem Level ist kaum Besseres drin. Behalten."), NoteBox.Green);
             if (s.OldUnclear) NoteBox.Note(L("Your item has mods Path of Building does not know, so it may be better than measured.", "Dein Teil hat Mods, die Path of Building nicht kennt. Es kann besser sein als gemessen."), width, NoteBox.Gold);
             Style.Separator(width);
         }
