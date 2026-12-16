@@ -26,7 +26,7 @@ public partial class EquipmentCheckCore
     };
 
     /// <summary>"increased Movement Speed" becomes "Movement Speed".</summary>
-    private static string ModName(string text) => text.Replace("Allies in your Presence deal added Attack ", "Allies: ").Replace("Allies in your Presence deal ", "Allies: ")
+    private static string ModName(string text) => text == "increased Energy Shield" ? "Energy Shield %" : text.Replace("Allies in your Presence deal added Attack ", "Allies: ").Replace("Allies in your Presence deal ", "Allies: ")
         .Replace("Allies in your Presence have ", "Allies: ").Replace("Minions have ", "Minions: ").Replace("Minions deal ", "Minions: ").Replace("increased ", "").Replace("maximum ", "").Replace("Level of all ", "Level of ");
 
     private static string ShortNumber(double x) => x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);

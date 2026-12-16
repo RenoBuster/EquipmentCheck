@@ -19,6 +19,34 @@ It rebuilds your character in the calculation core of [Path of Building](https:/
 
 It only displays things. It never clicks, types, buys or sends anything, and it does not query the trade site: the whole search is inside the link your browser opens.
 
+## In pictures
+
+**Your item and the goal.** Hover a worn item while the gear check is open: what a better one would bring and which mods are missing.
+
+<img src="docs/goal.png" width="750" alt="Comparison of a worn amulet with the goal">
+
+**Find it on the trade site.** One click opens the finished search. The hint shows what it looks for and why: mods by their value for your character, resistances you are short of, your level and a budget.
+
+<img src="docs/trade-search.png" width="590" alt="Hint at a trade button">
+
+**Vendors and quest rewards.** The colour tells how many useful mods an item has, the arrow that it beats what you wear. Every item under the mouse is measured.
+
+<img src="docs/vendor.png" width="900" alt="Vendor with framed items and the hint for an amulet">
+
+**Compare offers.** Copy a few items on the trade site with Ctrl+C. They are measured against what you wear and sorted.
+
+<img src="docs/copied-items.png" width="495" alt="List of copied items, best first">
+
+**Player stalls.** The item you travelled there for stands out, with what it brings you.
+
+<img src="docs/player-stall.png" width="617" alt="Highlighted ring in a player's shop">
+
+**Import a build.** Paste a Path of Building link, choose what you want, done. Here in the window of Build Guide, in this plugin the form is at the top of the settings.
+
+<img src="docs/import.png" width="870" alt="Form for a Path of Building link">
+
+<sub>Drawn by the plugin's own code for an invented level 27 character, with real measurements. The graphics of the game are replaced by simple shapes.</sub>
+
 ## Install
 
 1. In ExileCore2 open **PluginUpdater**, add the address of this repository and install. Or clone it into `Plugins/Source/EquipmentCheck`.
