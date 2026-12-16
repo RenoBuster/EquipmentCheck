@@ -59,10 +59,25 @@ public partial class EquipmentCheckCore
             Style.Fill(new RectangleF(strip.X + 6, strip.Bottom - 7, strip.Width - 12, 4), Style.Track);
             if (known && full > 0.01) Style.Fill(new RectangleF(strip.X + 6, strip.Bottom - 7, (float)((strip.Width - 12) * full), 4), colour);
             if (!narrow)
-                using (Style.Text(0.95f)) Style.Write(SlotName(s), new Vector2(strip.X + 7, strip.Y + 2), Style.Bone);
+                using (Style.Text(0.95f)) Style.Write(Shorten(SlotName(s), strip.Width - w - 20), new Vector2(strip.X + 7, strip.Y + 2), Style.Bone);
         }
 
-        if (p.Rank > 0) Style.Sign(p.Rank.ToString(), new Vector2(r.X + 4, r.Y + 4), Vector2.Zero, Style.Bone, 1.1f, true, p.Quick ? Style.GreenDark : Style.IronLight, p.Quick ? Style.GreenBorder : Style.BronzeLight);
+        // On rings and amulets the trade button needs the space, so the number sits on the corner
+        if (p.Rank > 0) Style.Sign(p.Rank.ToString(), narrow ? new Vector2(r.X - 7, r.Y - 9) : new Vector2(r.X + 4, r.Y + 4), Vector2.Zero, Style.Bone, 1.1f, true, p.Quick ? Style.GreenDark : Style.IronLight, p.Quick ? Style.GreenBorder : Style.BronzeLight);
+    }
+
+    private RectangleF _panelPlace;
+    private readonly System.Diagnostics.Stopwatch _panelCovered = new();
+
+    /// <summary>
+    /// The tooltip of the game cannot be in front of our window, so the window leaves while one is there. It returns with a short delay,
+    /// otherwise it would flash while the mouse moves from item to item. With the mouse on it, it stays.
+    /// </summary>
+    private bool PanelMakesRoom()
+    {
+        if (IsUnderMouse(_panelPlace)) return false;
+        if (Style.GameTooltip is { } tooltip && NoteBox.Overlap(tooltip, _panelPlace)) _panelCovered.Restart();
+        return _panelCovered.IsRunning && _panelCovered.ElapsedMilliseconds < 200;
     }
 
     /// <summary>Overview next to the inventory. The trade buttons in it open the same search as at the slot.</summary>
@@ -70,6 +85,7 @@ public partial class EquipmentCheckCore
     {
         const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings |
                                        ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav;
+        if (PanelMakesRoom()) return;
         ImGui.SetNextWindowPos(topRight, ImGuiCond.Always, new Vector2(1, 0));
         using var style = Style.Window(Settings.Notes.Opacity);
         using var font = Style.Text();
@@ -78,6 +94,8 @@ public partial class EquipmentCheckCore
             if (!ImGui.Begin("##equipmentcheck_check", flags)) return;
             Style.InnerBorder();
             Safely("Gear check panel", () => CheckContent(check, slotIds, footer));
+            var (p, g) = (ImGui.GetWindowPos(), ImGui.GetWindowSize());
+            _panelPlace = new RectangleF(p.X, p.Y, g.X, g.Y);
         }
         finally
         {
@@ -240,8 +258,9 @@ public partial class EquipmentCheckCore
         Style.Separator(width);
         if (s.Uncertain)
             NoteBox.Note(L($"{s.SpecialMods} special mods on your item are not in the list. It is probably better than this number.", $"{s.SpecialMods} Sonder-Mods auf deinem Teil stehen nicht in der Liste. Es ist wohl besser, als die Zahl sagt."), width, NoteBox.Gold);
-        NoteBox.Note(L($"Yours reaches {s.Share * 100:0}% of a good item for your level.", $"Deins erreicht {s.Share * 100:0}% von einem guten Teil für dein Level.") +
-                       (s.GoalItem is { Name.Length: > 0 } z && Defences.IsArmourPiece(s.ItemClass) ? L($" A good base: {z.Name}.", $" Eine gute Basis: {z.Name}.") : "") +
-                       L(" An item has room for three prefixes and three suffixes, never for all of these.", " Auf ein Teil passen drei Präfixe und drei Suffixe, nie alles zugleich."), width, NoteBox.Grey);
+        // Measured, the two lines at the top say it better. A second number from an estimate would only contradict them
+        NoteBox.Note((s.Measured ? "" : L($"Yours reaches {s.Share * 100:0}% of a good item for your level. ", $"Deins erreicht {s.Share * 100:0}% von einem guten Teil für dein Level. ")) +
+                       (s.GoalItem is { Name.Length: > 0 } z && Defences.IsArmourPiece(s.ItemClass) ? L($"A good base: {z.Name}. ", $"Eine gute Basis: {z.Name}. ") : "") +
+                       L("An item has room for three prefixes and three suffixes, never for all of these.", "Auf ein Teil passen drei Präfixe und drei Suffixe, nie alles zugleich."), width, NoteBox.Grey);
     }
 }

@@ -61,13 +61,18 @@ public static partial class NoteBox
         }
     }
 
-    /// <summary>Box that ignores the mouse and does not cover the game tooltip.</summary>
-    public static void Box(string id, RectangleF avoid, Vector2 screenSize, float opacity, Action content)
+    /// <summary>Box that ignores the mouse and does not cover the game tooltip. It lies above all other windows.</summary>
+    /// <param name="keepFree">What should stay visible as well, e.g. the slot under the mouse</param>
+    /// <param name="orNothing">If that is impossible, draw nothing at all</param>
+    public static void Box(string id, RectangleF avoid, Vector2 screenSize, float opacity, Action content, RectangleF? keepFree = null, bool orNothing = false)
     {
-        const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.AlwaysAutoResize |
+        // Tooltip: ImGui draws such windows in a layer of their own. Otherwise whatever was clicked last would be on top
+        const ImGuiWindowFlags flags = ImGuiWindowFlags.Tooltip | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.AlwaysAutoResize |
                                        ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav;
         var size = Sizes.GetValueOrDefault(id, new Vector2(380, 160));
-        ImGui.SetNextWindowPos(SlotId(avoid, size, screenSize), ImGuiCond.Always);
+        var place = Place(avoid, size, screenSize, keepFree);
+        if (orNothing && keepFree is { } free && Overlap(new RectangleF(place.X, place.Y, size.X, size.Y), free)) return;
+        ImGui.SetNextWindowPos(place, ImGuiCond.Always);
         using var style = Style.Window(opacity);
         using var font = Style.Text();
         try
@@ -83,17 +88,29 @@ public static partial class NoteBox
         }
     }
 
-    /// <summary>Right of the tooltip, otherwise left, below or above. Always on screen.</summary>
-    public static Vector2 SlotId(RectangleF avoid, Vector2 g, Vector2 screen)
+    public static bool Overlap(RectangleF a, RectangleF b) => a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
+
+    /// <summary>Right of the tooltip, otherwise left, below or above. Always on screen, and if possible not on top of what should stay visible.</summary>
+    public static Vector2 Place(RectangleF avoid, Vector2 g, Vector2 screen, RectangleF? keepFree = null)
     {
         const float border = 8;
         float ClampX(float x) => Math.Clamp(x, border, Math.Max(border, screen.X - g.X - border));
         float ClampY(float y) => Math.Clamp(y, border, Math.Max(border, screen.Y - g.Y - border));
 
-        if (avoid.Right + border + g.X <= screen.X) return new Vector2(avoid.Right + border, ClampY(avoid.Top));
-        if (avoid.Left - border - g.X >= 0) return new Vector2(avoid.Left - border - g.X, ClampY(avoid.Top));
-        if (avoid.Bottom + border + g.Y <= screen.Y) return new Vector2(ClampX(avoid.Left), avoid.Bottom + border);
-        return new Vector2(ClampX(avoid.Left), ClampY(avoid.Top - border - g.Y));
+        var last = new Vector2(ClampX(avoid.Left), ClampY(avoid.Top - border - g.Y));
+        (bool Fits, Vector2 Position)[] places =
+        [
+            (avoid.Right + border + g.X <= screen.X, new Vector2(avoid.Right + border, ClampY(avoid.Top))),
+            (avoid.Left - border - g.X >= 0, new Vector2(avoid.Left - border - g.X, ClampY(avoid.Top))),
+            (avoid.Bottom + border + g.Y <= screen.Y, new Vector2(ClampX(avoid.Left), avoid.Bottom + border)),
+            (avoid.Bottom + border + g.Y <= screen.Y, new Vector2(ClampX(avoid.Right - g.X), avoid.Bottom + border)),
+            (avoid.Top - border - g.Y >= 0, last),
+            (avoid.Top - border - g.Y >= 0, new Vector2(ClampX(avoid.Right - g.X), avoid.Top - border - g.Y))
+        ];
+        foreach (var free in new[] { keepFree, null })
+        foreach (var (fits, position) in places)
+            if (fits && (free is not { } f || !Overlap(new RectangleF(position.X, position.Y, g.X, g.Y), f))) return position;
+        return last;
     }
 
     [GeneratedRegex(@"\S+\s*|\s+")]

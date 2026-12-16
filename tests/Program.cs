@@ -231,6 +231,18 @@ await Group("core", async () =>
     Test("quick wins are wins", check.Quick.Count > 0 && check.Quick.All(s => s.PointsSimple >= 3));
     Test("the helmet with +2 is not a quick win", check.Quick.All(s => s.SlotId != "Helm1"));
 
+    // The guide is for a Sorceress, the character is a Witch. Both start at the same point, but passives differ, and the weapon sets of the guide cut the tree apart
+    var misled2 = (JObject)sample.DeepClone();
+    misled2["class"] = "Witch";
+    misled2["ascendancy"] = "Sorceress3";
+    misled2["weaponSets"] = new JObject(sample["passives"]!.Select((p, i) => new JProperty((string)p, i % 2 + 1)));
+    using (var other = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m)))
+    {
+        other.Character(misled2, "misled", "gems");
+        await Until(() => other.Model != null);
+        Test("class and weapon sets of a foreign guide change nothing", other.Model is { ItemClass: "Witch", Notes.Count: 0 } m && Math.Abs(m.Damage - core.Model.Damage) < 1, $"{other.Model?.ItemClass}, {other.Model?.Damage:0} against {core.Model.Damage:0}");
+    }
+
     var clock = Stopwatch.StartNew();
     var mods = new PobWeights();
     Test("every mod is measured on the character", await Until(() => mods.Update((slot, fresh, old) => core.Fetch(slot, fresh, old, later: true), worn, 27, "sample", "a"), 240));

@@ -95,6 +95,8 @@ Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{.
 
 - `ImGui.Text` treats `%` as a format character. Always `TextUnformatted`, or `NoteBox.Text`.
 - All plugins share one ImGui context. Window names need a prefix of their own (`NoteBox.Prefix`, `##equipmentcheck_...`).
+- ImGui puts the window clicked last on top. `NoteBox.Box` uses the tooltip layer, so it is always above buttons and panels. The game's own tooltip can never be covered from below: `Style` leaves its area out (`Style.GameTooltip`), windows must not be drawn there.
+- A guide may be for another class. Never take facts about the character from it (class, ascendancy, weapon sets) without checking them against the game.
 - `Begin`/`End` and `Push`/`Pop` must stay paired when an exception is thrown: `try/finally` or the `using` helpers in `Style`.
 - The game is read in `Tick` and `Render` only. Background threads get finished data.
 - `Shared/` exists twice. Change it here or there, then run `sync_shared.py --push` and test both.

@@ -200,7 +200,32 @@ public static class Style
 
     #region On top of the game
 
-    private static ImDrawListPtr Canvas => ImGui.GetBackgroundDrawList();
+    /// <summary>The game's own tooltip in this frame. Everything in this section looks as if it was behind it. Null: none.</summary>
+    public static RectangleF? GameTooltip;
+
+    /// <summary>Draws on the game, but not where its tooltip is.</summary>
+    private static void Draw(Vector2 min, Vector2 max, Action<ImDrawListPtr> shapes)
+    {
+        var canvas = ImGui.GetBackgroundDrawList();
+        if (GameTooltip is not { } t || max.X <= t.Left || min.X >= t.Right || max.Y <= t.Top || min.Y >= t.Bottom)
+        {
+            shapes(canvas);
+            return;
+        }
+
+        // ImGui can limit drawing to a rectangle but not cut one out. So draw once for each of the four areas around the tooltip
+        min -= new Vector2(2);
+        max += new Vector2(2);
+        var (top, bottom) = (Math.Max(min.Y, t.Top), Math.Min(max.Y, t.Bottom));
+        (Vector2 From, Vector2 To)[] areas = [(min, new(max.X, top)), (new(min.X, bottom), max), (new(min.X, top), new(Math.Min(max.X, t.Left), bottom)), (new(Math.Max(min.X, t.Right), top), new(max.X, bottom))];
+        foreach (var (from, to) in areas)
+        {
+            if (to.X <= from.X || to.Y <= from.Y) continue;
+            canvas.PushClipRect(from, to, true);
+            shapes(canvas);
+            canvas.PopClipRect();
+        }
+    }
 
     /// <summary>Corner brackets instead of a full frame: the item stays visible.</summary>
     public static void Corners(RectangleF r, int tier, Vector4? colour = null, float thickness = 3)
@@ -218,8 +243,11 @@ public static class Style
         static void RectOf(Vector2 a, Vector2 b, uint f)
         {
             var (min, max) = (Vector2.Min(a, b), Vector2.Max(a, b));
-            Canvas.AddRectFilled(min - Vector2.One, max + Vector2.One, Colour(Deep with { W = 0.75f })); // dark edge, readable on any background
-            Canvas.AddRectFilled(min, max, f);
+            Draw(min, max, c =>
+            {
+                c.AddRectFilled(min - Vector2.One, max + Vector2.One, Colour(Deep with { W = 0.75f })); // dark edge, readable on any background
+                c.AddRectFilled(min, max, f);
+            });
         }
     }
 
@@ -232,9 +260,12 @@ public static class Style
             var g = t + new Vector2(12, 3);
             var p = position - g * anchor;
             p = new Vector2(MathF.Round(p.X), MathF.Round(p.Y));
-            Canvas.AddRectFilled(p, p + g, Colour(reason ?? Deep with { W = 0.95f }));
-            Canvas.AddRect(p, p + g, Colour(border ?? Rgb(0x6f5630)));
-            Canvas.AddText(p + new Vector2(6, 1), Colour(colour), text);
+            Draw(p, p + g, c =>
+            {
+                c.AddRectFilled(p, p + g, Colour(reason ?? Deep with { W = 0.95f }));
+                c.AddRect(p, p + g, Colour(border ?? Rgb(0x6f5630)));
+                c.AddText(p + new Vector2(6, 1), Colour(colour), text);
+            });
             return g;
         }
     }
@@ -242,16 +273,31 @@ public static class Style
     /// <summary>Chevron up in a circle: better than the worn item.</summary>
     public static void Better(Vector2 centre, float radius)
     {
-        Canvas.AddCircleFilled(centre, radius, Colour(Deep));
-        Canvas.AddCircle(centre, radius, Colour(Gold), 24, 1.5f);
         var s = radius * 0.5f;
-        Canvas.AddLine(centre + new Vector2(-s, s * 0.45f), centre + new Vector2(0, -s * 0.65f), Colour(Gold), 2.4f);
-        Canvas.AddLine(centre + new Vector2(0, -s * 0.65f), centre + new Vector2(s, s * 0.45f), Colour(Gold), 2.4f);
+        Draw(centre - new Vector2(radius + 1), centre + new Vector2(radius + 1), c =>
+        {
+            c.AddCircleFilled(centre, radius, Colour(Deep));
+            c.AddCircle(centre, radius, Colour(Gold), 24, 1.5f);
+            c.AddLine(centre + new Vector2(-s, s * 0.45f), centre + new Vector2(0, -s * 0.65f), Colour(Gold), 2.4f);
+            c.AddLine(centre + new Vector2(0, -s * 0.65f), centre + new Vector2(s, s * 0.45f), Colour(Gold), 2.4f);
+        });
     }
 
-    public static void Fill(RectangleF r, Vector4 colour) => Canvas.AddRectFilled(new Vector2(r.Left, r.Top), new Vector2(r.Right, r.Bottom), Colour(colour));
-    public static void Outline(RectangleF r, Vector4 colour, float thickness = 1) => Canvas.AddRect(new Vector2(r.Left, r.Top), new Vector2(r.Right, r.Bottom), Colour(colour), 0, thickness, ImDrawFlags.None);
-    public static void Write(string text, Vector2 p, Vector4 colour) => Canvas.AddText(p, Colour(colour), text);
+    private static (Vector2 Min, Vector2 Max) CornersOf(RectangleF r) => (new Vector2(r.Left, r.Top), new Vector2(r.Right, r.Bottom));
+
+    public static void Fill(RectangleF r, Vector4 colour)
+    {
+        var (min, max) = CornersOf(r);
+        Draw(min, max, c => c.AddRectFilled(min, max, Colour(colour)));
+    }
+
+    public static void Outline(RectangleF r, Vector4 colour, float thickness = 1)
+    {
+        var (min, max) = CornersOf(r);
+        Draw(min, max, c => c.AddRect(min, max, Colour(colour), 0, thickness, ImDrawFlags.None));
+    }
+
+    public static void Write(string text, Vector2 p, Vector4 colour) => Draw(p, p + ImGui.CalcTextSize(text), c => c.AddText(p, Colour(colour), text));
 
     /// <summary>Panel with a double line, for example for the verdict below the corpse.</summary>
     public static void Panel(RectangleF r)

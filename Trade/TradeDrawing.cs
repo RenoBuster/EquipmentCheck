@@ -136,9 +136,15 @@ public partial class EquipmentCheckCore
         ImGui.EndTooltip();
     }
 
+    private readonly Dictionary<string, Vector2> _buttonSizes = [];
+
     // Bottom centre of the slot. Only the button itself catches the mouse, the rest of the slot stays free for the game
     private void ButtonWindow(string id, RectangleF r, Action content)
     {
+        var size = _buttonSizes.GetValueOrDefault(id, new Vector2(64, 24));
+        var place = new RectangleF(r.X + (r.Width - size.X) / 2, r.Bottom - 2 - size.Y, size.X, size.Y);
+        if (IsUnderMouse(place)) _onButton = true;
+        else if (Style.GameTooltip is { } tooltip && NoteBox.Overlap(tooltip, place)) return; // would be on top of it
         const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |
                                        ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav;
         ImGui.SetNextWindowPos(new Vector2(r.X + r.Width / 2, r.Bottom - 2), ImGuiCond.Always, new Vector2(0.5f, 1));
@@ -150,6 +156,7 @@ public partial class EquipmentCheckCore
         try
         {
             if (pending) Safely("Trade button", content);
+            _buttonSizes[id] = ImGui.GetWindowSize();
         }
         finally
         {

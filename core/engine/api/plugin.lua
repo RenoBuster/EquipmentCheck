@@ -3,7 +3,7 @@
 -- The plugin sends what it reads from the game (passives, gems, gear, character values).
 -- Here it becomes an ordinary PoB build that items can be measured against.
 --
---   plugin.load   { level, ascendancy, passives, weaponSets, gems, items, jewels, stats, main }
+--   plugin.load   { level, class, ascendancy, passives, weaponSets, gems, items, jewels, stats, main }
 --   plugin.check  { list = { { key, slot, text, old } } }
 --   plugin.take   { } -> the same data from a loaded build, only for tests
 
@@ -111,7 +111,9 @@ function gemOf(path)
 	return gemTable[tostring(path):match("([^/]+)$"):lower()]
 end
 
--- Class and ascendancy: from the ascendancy points, otherwise from the hint, otherwise from the start of the tree.
+-- Class and ascendancy: from the ascendancy points, otherwise the class the game shows, otherwise from the build plan,
+-- otherwise from the start of the tree. Two classes share each start (Witch and Sorceress), and some passives do
+-- something else for each of them. So the plan of another class must never decide while the game knows better.
 local function classOf(tree, params, nodes)
 	local taken = { }
 	for _, node in ipairs(nodes) do taken[node] = true end
@@ -138,7 +140,9 @@ local function classOf(tree, params, nodes)
 			if class then return class, ascend end
 		end
 	end
-	-- No ascendancy points yet: the build plan reveals the class if it fits the tree
+	for _, class in pairs(tree.classes) do
+		if params.class and class.name == params.class and startsHere(class) then return class end
+	end
 	local planned, plannedAscend
 	if params.ascendancy then planned, plannedAscend = find(params.ascendancy) end
 	-- Test data with an old tree only has numbers instead of names, so the points do not reveal the ascendancy
@@ -392,10 +396,21 @@ api.register("plugin.load", function(params)
 	local notes = { }
 	currentLevel = tonumber(params.level) or 1
 	local xml, nodes = buildXml(params, notes)
-	api.handlers["build.loadXml"]({ xml = xml, name = "Equipment Check" })
-	local lost = 0
-	for _, node in ipairs(nodes) do
-		if not build.spec.allocNodes[node] then lost = lost + 1 end
+	local function load()
+		api.handlers["build.loadXml"]({ xml = xml, name = "Equipment Check" })
+		local lost = 0
+		for _, node in ipairs(nodes) do
+			if not build.spec.allocNodes[node] then lost = lost + 1 end
+		end
+		return lost
+	end
+	local lost = load()
+	-- Which passive belongs to which weapon set only the build plan knows. The plan of another character
+	-- assigns points others depend on, and half the tree is cut off: then better without
+	if lost > 0 and next(params.weaponSets or { }) then
+		params.weaponSets, notes = nil, { }
+		xml, nodes = buildXml(params, notes)
+		lost = load()
 	end
 	if lost > 0 then notes[#notes + 1] = lost .. " of " .. #nodes .. " passives not connected" end
 	mergeGranted()

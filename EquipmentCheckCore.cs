@@ -27,6 +27,7 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
     /// <summary>The chosen build file, otherwise the gems the character has socketed. Null until one of them is there.</summary>
     private BuildFile _build => _builds.Build ?? _ownBuild;
     private int Level => _character?.Level ?? 1;
+    private bool _onButton, _wasOnButton; // the mouse is on one of our buttons, in this frame and in the last one
 
     public override bool Initialise()
     {
@@ -78,6 +79,8 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
         Style.Size = Settings.Look.Size;
         Safely("Font", () => _font.Frame(Settings.Look.OwnFont));
         if (!GameController.InGame) return;
+        Safely("Game tooltip", () => Style.GameTooltip = Hud.GameTooltip(GameController));
+        (_wasOnButton, _onButton) = (_onButton, false);
         if (_build != null && _character != null)
         {
             var ui = GameController.IngameState.IngameUi;
@@ -117,7 +120,7 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
     }
 
     private void Safely(string area, Action action) => _safe.Run(area, action);
-    private void DrawNoteBox(string id, Action content) => Hud.DrawNoteBox(GameController, id, Settings.Notes.Opacity, content);
+    private void DrawNoteBox(string id, Action content) => Hud.DrawNoteBox(GameController, id, Settings.Notes.Opacity, content, _onButton || _wasOnButton);
 
     private string DiagnosticsDisplay() =>
         $"Language: {(Texts.German ? "German" : "English")} (client: {_reader.ClientLanguage ?? "unknown"}), character read in {_readDuration} ms\n" +

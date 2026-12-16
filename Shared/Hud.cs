@@ -15,15 +15,21 @@ public static class Hud
     public static bool IsOpen(Element e) => e is { Address: not 0, IsVisible: true };
     public static Vector2 ScreenSize(GameController gc) => gc.Window.GetWindowRectangleTimeCache.Size;
 
-    /// <summary>Box next to the game's own tooltip, or next to the mouse if there is none.</summary>
-    public static void DrawNoteBox(GameController gc, string id, float opacity, Action content)
+    private static Element Hovered(GameController gc) => gc.IngameState.UIHover is { Address: not 0 } h ? h : gc.IngameState.UIHoverElement;
+
+    /// <summary>The game's own tooltip. Nothing can be drawn below it, so whatever lies there has to make room. Null: none.</summary>
+    public static RectangleF? GameTooltip(GameController gc) =>
+        Hovered(gc) is { Address: not 0 } hover && hover.Tooltip is { Address: not 0, IsVisible: true } tip &&
+        tip.GetClientRectCache is { Width: > 40, Height: > 20 } r && r.Width < ScreenSize(gc).X * 0.7f ? r : null;
+
+    /// <summary>Box next to the game's own tooltip, or next to the mouse if there is none. It does not cover what is under the mouse.</summary>
+    /// <param name="onButton">The mouse is on one of our buttons: rather no box than one on top of the button</param>
+    public static void DrawNoteBox(GameController gc, string id, float opacity, Action content, bool onButton = false)
     {
         var (mouse, screen) = (Input.MousePosition, ScreenSize(gc));
-        var avoid = new RectangleF(mouse.X - 10, mouse.Y - 10, 40, 40);
-        var hover = gc.IngameState.UIHover is { Address: not 0 } h ? h : gc.IngameState.UIHoverElement;
-        if (hover is { Address: not 0 } && hover.Tooltip is { Address: not 0, IsVisible: true } tip &&
-            tip.GetClientRectCache is { Width: > 40, Height: > 20 } r && r.Width < screen.X * 0.7f) avoid = r;
-        NoteBox.Box(id, avoid, screen, opacity, content);
+        var atMouse = new RectangleF(mouse.X - 10, mouse.Y - 10, 40, 40);
+        var keepFree = Hovered(gc) is { Address: not 0 } hover && hover.GetClientRectCache is { Width: > 10 and < 500, Height: > 10 and < 600 } r && r.Contains(mouse) ? r : atMouse;
+        NoteBox.Box(id, GameTooltip(gc) ?? atMouse, screen, opacity, content, keepFree, onButton);
     }
 }
 

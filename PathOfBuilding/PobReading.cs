@@ -27,8 +27,8 @@ public partial class GearReader
         {
             ["level"] = c.Level,
             ["passives"] = new JArray(c.Passives.Where(p => !p.StartsWith("QuestFlag", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)),
-            // Which point belongs to which weapon set is only in the build, not in the game
-            ["weaponSets"] = new JObject((build?.Passives ?? []).Where(p => p.WeaponSet is 1 or 2 && c.Passives.Contains(p.Id)).DistinctBy(p => p.Id).Select(p => new JProperty(p.Id, p.WeaponSet))),
+            ["weaponSets"] = WeaponSets(build, c.Passives),
+            ["class"] = ClassOf(Game.Player?.Path),
             ["ascendancy"] = string.IsNullOrEmpty(build?.Ascendancy) ? null : build.Ascendancy,
             ["weaponSet"] = worn.ContainsKey("Weapon1") || !worn.ContainsKey("Weapon2") ? 1 : 2,
             ["gems"] = gems,
@@ -43,6 +43,20 @@ public partial class GearReader
         data["stats"] = PobStats(c);
         return new PobData(data, fingerprint, gems.ToString(Formatting.None) + skill);
     }
+
+    // Which point belongs to which weapon set is only in the build, not in the game. The guide must be about this character for that
+    private static JObject WeaponSets(BuildFile build, ISet<string> own)
+    {
+        var planned = (build?.Passives ?? []).Where(p => own.Contains(p.Id)).DistinctBy(p => p.Id).ToList();
+        return planned.Count < own.Count * 0.7 ? [] : new JObject(planned.Where(p => p.WeaponSet is 1 or 2).Select(p => new JProperty(p.Id, p.WeaponSet)));
+    }
+
+    /// <summary>The figure reveals the class, also before the first ascendancy point. Null: unknown.</summary>
+    private static string ClassOf(string figure) => figure?.Split('@')[0].Split('/')[^1].ToLowerInvariant() switch
+    {
+        "intfour" => "Witch", "intfourb" => "Sorceress", "dexfour" => "Ranger", "dexfourb" => "Huntress", "strfour" or "strfourb" => "Warrior",
+        "strdexfour" or "strdexfourb" => "Mercenary", "dexintfour" or "dexintfourb" => "Monk", "strintfour" or "strintfourb" => "Druid", _ => null
+    };
 
     private JArray PobGems()
     {
