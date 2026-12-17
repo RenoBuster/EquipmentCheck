@@ -53,17 +53,24 @@ public class SafeRunner(Action<string> log)
     }
 }
 
-/// <summary>Loads the font in the first frame and confirms it after 200 frames without a crash.</summary>
+/// <summary>Loads the font in the first frame. It counts as safe after a few frames, or when the plugin is closed in an orderly way.</summary>
 public class FontLoader(string configFolder)
 {
     private int _frames;
 
+    private string MarkerFile => Path.Join(configFolder, "font-loading.txt");
+
     public void Frame(bool ownFont)
     {
-        if (_frames > 200) return;
+        if (_frames > 60) return;
         _frames++;
-        var markerFile = Path.Join(configFolder, "font-loading.txt");
-        if (_frames == 1) Style.LoadFont(ownFont, markerFile);
-        if (_frames == 200) Style.FontConfirmed(markerFile);
+        if (_frames == 1) Style.LoadFont(ownFont, MarkerFile);
+        if (_frames == 60) Closed();
+    }
+
+    /// <summary>Call when the plugin is closed or reloaded, e.g. after an update. Whoever gets here has not crashed.</summary>
+    public void Closed()
+    {
+        if (Style.OwnFont) FontMarker.Done(MarkerFile);
     }
 }

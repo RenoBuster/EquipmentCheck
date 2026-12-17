@@ -43,8 +43,7 @@ public static class Style
     public static bool OwnFont { get; private set; }
 
     /// <summary>
-    /// Loads Calibri and Palatino from Windows. Must run inside a frame. If loading kills the tool, the marker file remains
-    /// and the next start uses the font of the tool.
+    /// Loads Calibri and Palatino from Windows. Must run inside a frame. If loading kills the tool twice, the font of the tool is used, see <see cref="FontMarker"/>.
     /// </summary>
     public static unsafe void LoadFont(bool wanted, string markerFile)
     {
@@ -53,9 +52,7 @@ public static class Style
         if (!ImGui.GetIO().BackendFlags.HasFlag(ImGuiBackendFlags.RendererHasTextures)) return; // older binding: fonts can only be loaded before the start
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
         string[] files = [Path.Join(folder, "calibri.ttf"), Path.Join(folder, "calibrib.ttf"), Path.Join(folder, "pala.ttf")];
-        if (File.Exists(markerFile) || !files.All(File.Exists)) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(markerFile)!);
-        File.WriteAllText(markerFile, "Own font could not be loaded last time. Delete this file to try again.");
+        if (!files.All(File.Exists) || !FontMarker.Begin(markerFile)) return;
         var fonts = ImGui.GetIO().Fonts;
         _text = fonts.AddFontFromFileTTF(files[0], 17);
         _bold = fonts.AddFontFromFileTTF(files[1], 17);
@@ -63,11 +60,6 @@ public static class Style
         OwnFont = !_text.IsNull && !_bold.IsNull && !_title.IsNull;
     }
 
-    /// <summary>After a few frames without a crash the font counts as safe.</summary>
-    public static void FontConfirmed(string markerFile)
-    {
-        if (OwnFont && File.Exists(markerFile)) File.Delete(markerFile);
-    }
 
     public static Scope Text(float factor = 1) => Push(_text, factor);
     public static Scope Bold(float factor = 1) => Push(_bold, factor);

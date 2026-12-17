@@ -87,8 +87,14 @@ public partial class EquipmentCheckCore
         (_calculator, _clipboard, _pobFingerprint) = (null, null, null);
     }
 
-    public override void OnClose() => StopPob();
-    public override void OnPluginDestroyForHotReload() => StopPob();
+    public override void OnClose() => CloseDown();
+    public override void OnPluginDestroyForHotReload() => CloseDown();
+
+    private void CloseDown()
+    {
+        StopPob();
+        Safely("Font", () => _font?.Closed());
+    }
 
     public override void Dispose()
     {
