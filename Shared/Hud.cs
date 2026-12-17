@@ -58,12 +58,15 @@ public static class Hud
         {
             _reported++;
             Missing.Restart();
-            log("The tooltip of the game was not found: " + string.Join("; ", WaysToTooltip.Select(w => w.Name + " " + Describe(Try(() => w.Find(gc))))));
+            log("The tooltip of the game was not found: " + DescribeWays(gc));
         }
 
         var screen = ScreenSize(gc);
         return new RectangleF(0, 0, screen.X, screen.Y);
     }
+
+    /// <summary>What each way to the tooltip leads to right now. For the log, when something has to be repaired.</summary>
+    public static string DescribeWays(GameController gc) => string.Join("; ", WaysToTooltip.Select(w => w.Name + " " + Describe(Try(() => w.Find(gc)))));
 
     private static readonly (string Name, Func<GameController, Element> Find)[] WaysToTooltip =
     [

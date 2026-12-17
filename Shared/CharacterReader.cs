@@ -24,6 +24,9 @@ public abstract partial class CharacterReader(GameController gc, Action<string, 
     /// <summary>Supports per skill, filled from the sockets and, more accurately, from the skill panel.</summary>
     protected readonly Dictionary<string, HashSet<string>> SupportsBySkill = [];
 
+    /// <summary>Skills the skill panel shows without a gem: from the ascendancy or an item.</summary>
+    private readonly HashSet<string> _skillsWithoutGem = [];
+
     protected GameController Game => gc;
 
     /// <summary>Language of the game data: "en", "de", "other", or null while unknown.</summary>
@@ -41,6 +44,7 @@ public abstract partial class CharacterReader(GameController gc, Action<string, 
         if (c.Name != _lastCharacter)
         {
             SupportsBySkill.Clear(); // Sockets belong to the previous character
+            _skillsWithoutGem.Clear();
             _lastCharacter = c.Name;
         }
 
@@ -48,6 +52,7 @@ public abstract partial class CharacterReader(GameController gc, Action<string, 
         Attempt("Passives", () => c.Passives = ReadPassives());
         Attempt("Gems", () => c.Gems = ReadGems());
         c.SkillsWithKnownSupports = [.. SupportsBySkill.Keys];
+        c.Gems?.AddRange(_skillsWithoutGem.Where(k => c.Gems.All(g => g.Key != k)).Select(k => new OwnedGem(k, 0, false)).ToList());
         if (c.Gems != null)
             foreach (var (skill, supports) in SupportsBySkill)
             foreach (var s in supports.Where(s => !c.Gems.Any(x => x.Key == s && x.Parent == skill)))
@@ -109,6 +114,9 @@ public abstract partial class CharacterReader(GameController gc, Action<string, 
 
     /// <summary>Reported by the skill panel while it is open. The most accurate source for support gems.</summary>
     public void RememberSockets(string skillKey, IEnumerable<string> supports) => SupportsBySkill[skillKey] = supports.Where(x => x.Length > 0).ToHashSet();
+
+    /// <summary>Reported by the skill panel: the character has this skill, although no gem shows it.</summary>
+    public void RememberSkill(string skillKey) => _skillsWithoutGem.Add(skillKey);
 
     public static bool IsGem(string path) =>
         path != null && (path.Contains("/SkillGem", StringComparison.OrdinalIgnoreCase) || path.Contains("/SupportGem", StringComparison.OrdinalIgnoreCase));
