@@ -31,14 +31,16 @@
       <HintPath>$(exileCore2Package)\Hexa.NET.ImGui.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <!-- Not a PackageReference: ExileCore2 rewrites the version in this file to match its own, and a locally changed file blocks updates -->
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(exileCore2Package)\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Shared/gem-tiers.json" LogicalName="gem-tiers.json" />
     <EmbeddedResource Include="Shared/passive-tree.json" LogicalName="passive-tree.json" />
     <EmbeddedResource Include="Trade/trade-mods.json" LogicalName="trade-mods.json" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Hexa.NET.ImGui" />

@@ -93,6 +93,7 @@ Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{.
 
 ## Traps
 
+- ExileCore2 rewrites `EquipmentCheck.csproj` on the user's disk if the target framework is old, `ImGui.NET` is referenced or the version of `Newtonsoft.Json`, `Serilog` or `morelinq` differs from its own. Git then sees a local change, and the next update that touches this file fails. Reference what the tool ships by `HintPath`, never as a package.
 - `ImGui.Text` treats `%` as a format character. Always `TextUnformatted`, or `NoteBox.Text`.
 - All plugins share one ImGui context. Window names need a prefix of their own (`NoteBox.Prefix`, `##equipmentcheck_...`).
 - ImGui puts the window clicked last on top. `NoteBox.Box` uses the tooltip layer, so it is always above buttons and panels. The game's own tooltip can never be covered from below: `Style` leaves its area out (`Style.GameTooltip`), windows must not be drawn there.
