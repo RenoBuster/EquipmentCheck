@@ -81,7 +81,7 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
         Style.Size = Settings.Look.Size;
         Safely("Font", () => _font.Frame(Settings.Look.OwnFont));
         if (!GameController.InGame) return;
-        Safely("Game tooltip", () => Style.GameTooltip = Hud.GameTooltip(GameController));
+        Safely("Game tooltip", () => Style.GameTooltip = Hud.KeepFree(GameController, Hud.IsOpen(GameController.IngameState.IngameUi.InventoryPanel) && _reader.ItemUnderMouse() != null, m => LogMessage(m)));
         (_wasOnButton, _onButton) = (_onButton, false);
         if (_build != null && _character != null)
         {

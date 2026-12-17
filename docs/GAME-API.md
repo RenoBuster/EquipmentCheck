@@ -34,6 +34,7 @@ Findings from December 2026, league Conquerors of Wraeclast. "Confirmed" means s
 | A player's stall opens in `PurchaseWindowHideout`. Every item has a price in `Base.PublicPrice`, beginning with `~` | confirmed |
 | The item you travelled for is in `Inventory.Highlights` (cell positions). `HasShinyHighlight` and `isHighlighted` stay false | confirmed |
 | The corpse window is unknown to ExileCore2. It is recognised by showing two to ten pieces of gear on single slots | not confirmed |
+| The tooltip of an item is `UIHover.Tooltip`. After an update it was not found there on 17 December 2026. `Hud.WaysToTooltip` tries several, and the log names them if all fail | not confirmed |
 | Finding nothing usually means "not readable yet", not "nothing there" | confirmed |
 
 ## ExileCore2
