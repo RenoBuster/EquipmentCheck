@@ -200,6 +200,16 @@ await Group("core", async () =>
     Test("core is found next to the source", PobCore.Find(config, compiled) == source, PobCore.Find(config, compiled));
     var own = Core("config", "EquipmentCheck", "pob");
     Test("a core in the config folder takes precedence", PobCore.Find(config, compiled) == own);
+
+    var work = Path.Join(config, "core");
+    var first = PobCore.RunCopy(source, work);
+    Test("the core runs from a copy", first.StartsWith(work) && File.Exists(Path.Join(first, "host", "luahost.exe")) && PobCore.RunCopy(source, work) == first);
+    File.Delete(Path.Join(first, "host", "luahost.exe"));
+    Test("an incomplete copy is repaired", PobCore.RunCopy(source, work) == first && File.Exists(Path.Join(first, "host", "luahost.exe")));
+    File.WriteAllText(Path.Join(source, "host", "luahost.exe"), "new version");
+    var second = PobCore.RunCopy(source, work);
+    Test("a new core gets a new copy, the old one is removed", second != first && Directory.GetDirectories(work).Single() == second);
+    Test("without a work folder it runs in place", PobCore.RunCopy(source, null) == source);
     Directory.Delete(tool, true);
 
     using (var missing = new PobCalculator(Path.Join(root, "does-not-exist"), _ => { }))
@@ -208,11 +218,17 @@ await Group("core", async () =>
         Test("missing core is reported, not thrown", missing.State == PobCalculator.CoreState.Missing && missing.Fetch("Helm1", "x", null) == null);
     }
 
-    using var core = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m));
+    var copies = Directory.CreateTempSubdirectory("equipmentcheck").FullName;
+    using var core = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m), copies);
     core.Character(sample, "sample", "gems");
     Test("character is rebuilt", await Until(() => core.Model != null), core.Error);
     if (core.Model == null) return;
     Test("class, skill and notes", core.Model.ItemClass == "Witch" && core.Model.Skill != null && core.Model.Notes.Count == 0, $"{core.Model.Skill}, {string.Join("; ", core.Model.Notes)}");
+    Test("updates can replace the programs while the core runs", core.Ready && Directory.EnumerateFiles(Path.Join(root, "pob", "host")).Concat(Directory.EnumerateFiles(Path.Join(root, "pob", "runtime"))).All(file =>
+    {
+        try { using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return true; }
+        catch (IOException) { return false; }
+    }));
     Test("life and energy shield match the game", core.Model.MatchQuality > 0.9, $"{core.Model.MatchQuality:0.00}");
 
     PobGain gain = null;

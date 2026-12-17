@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,7 +17,9 @@ namespace EquipmentCheck;
 /// Starts the calculation core of Path of Building as its own process and talks to it: one JSON line there, one back.
 /// It runs next to the game with low priority and has nothing to do with the game itself. If it crashes, the tool only notices the missing answer.
 /// </summary>
-public sealed class PobCore(string folder) : IDisposable
+/// <param name="folder">The core, see <see cref="Find"/></param>
+/// <param name="workFolder">Where to put the copy it runs from, see <see cref="RunCopy"/>. Null: run it in place</param>
+public sealed class PobCore(string folder, string workFolder = null) : IDisposable
 {
     private readonly Dictionary<int, TaskCompletionSource<JToken>> _pending = [];
     private readonly Queue<string> _lastMessages = new();
@@ -27,8 +30,6 @@ public sealed class PobCore(string folder) : IDisposable
     public bool Available => IsCore(folder);
     public bool Running => _process is { HasExited: false };
     public string LastMessages { get { lock (_lastMessages) return string.Join(" | ", _lastMessages); } }
-    private string StarterPath => Path.Join(folder, "host", "luahost.exe");
-
     private static bool IsCore(string folder) => File.Exists(Path.Join(folder, "host", "luahost.exe")) && File.Exists(Path.Join(folder, "src", "HeadlessWrapper.lua"));
 
     /// <summary>
@@ -42,16 +43,57 @@ public sealed class PobCore(string folder) : IDisposable
         return candidates.FirstOrDefault(IsCore) ?? candidates[^1];
     }
 
+    /// <summary>
+    /// Copies the programs of the core (2 MB) and returns the copy. Windows locks a program while it runs, and the core runs whenever somebody plays.
+    /// Started in place, an update of the plugin that brings a new one would fail, even a forced one. The scripts are not locked and stay where they are.
+    /// </summary>
+    public static string RunCopy(string folder, string workFolder)
+    {
+        if (string.IsNullOrEmpty(workFolder)) return folder;
+        try
+        {
+            var files = new[] { "host", "runtime" }.Select(x => Path.Join(folder, x)).Where(Directory.Exists).SelectMany(x => Directory.EnumerateFiles(x, "*", SearchOption.AllDirectories))
+                .Select(x => Path.GetRelativePath(folder, x)).Order(StringComparer.Ordinal).ToList();
+            using var sum = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            foreach (var file in files)
+            {
+                sum.AppendData(Encoding.UTF8.GetBytes(file));
+                sum.AppendData(File.ReadAllBytes(Path.Join(folder, file)));
+            }
+
+            // Each version has its own folder, so a copy that is still running is never overwritten
+            var copy = Path.Join(workFolder, Convert.ToHexString(sum.GetHashAndReset())[..12]);
+            foreach (var file in files)
+            {
+                var (from, to) = (new FileInfo(Path.Join(folder, file)), new FileInfo(Path.Join(copy, file)));
+                if (to.Exists && to.Length == from.Length) continue;
+                Directory.CreateDirectory(to.DirectoryName!);
+                from.CopyTo(to.FullName, true);
+            }
+
+            foreach (var old in Directory.EnumerateDirectories(workFolder).Where(x => Path.GetFileName(x) != Path.GetFileName(copy)))
+                try { Directory.Delete(old, true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* still in use, next time */ }
+
+            return copy;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return folder; // better in place than not at all
+        }
+    }
+
     public async Task Start(CancellationToken cancel)
     {
         if (Running) return;
         Stop();
-        var start = new ProcessStartInfo(StarterPath)
+        var run = RunCopy(folder, workFolder);
+        var start = new ProcessStartInfo(Path.Join(run, "host", "luahost.exe"))
         {
             WorkingDirectory = Path.Join(folder, "src"), UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = new UTF8Encoding(false), StandardErrorEncoding = new UTF8Encoding(false)
         };
-        start.ArgumentList.Add(Path.Join(folder, "runtime"));
+        start.ArgumentList.Add(Path.Join(run, "runtime"));
         start.ArgumentList.Add("../web/engine/worker.lua");
         start.Environment["LUA_PATH"] = "../web/engine/model/?.lua;../web/engine/?.lua;;";
         start.Environment["POB_ENGINE_PATH"] = "../web/engine";

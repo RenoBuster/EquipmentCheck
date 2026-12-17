@@ -101,6 +101,7 @@ Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{.
 - The game is read in `Tick` and `Render` only. Background threads get finished data.
 - `Shared/` exists twice. Change it here or there, then run `sync_shared.py --push` and test both.
 - `pob/` contains 1,300 files. Exclude it from searches. It stays in the source folder, while `DirectoryFullName` points to the compiled plugin: `PobCore.Find` knows both.
+- Players update with the PluginUpdater of ExileCore2, which does a `git pull` while the tool runs. It must always work: never rewrite the history of `main`, never write to files of the repository at runtime, and keep programs that run out of it (`PobCore.RunCopy`).
 - The tool formats decimal numbers with the Windows culture. Parse with `InvariantCulture` after replacing the comma.
 
 ## When something only fails in the game

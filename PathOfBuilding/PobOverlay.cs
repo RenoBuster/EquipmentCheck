@@ -35,7 +35,7 @@ public partial class EquipmentCheckCore
         if (_calculator == null)
         {
             var folder = PobCore.Find(ConfigDirectory, DirectoryFullName);
-            _calculator = new PobCalculator(folder, m => LogMessage(m));
+            _calculator = new PobCalculator(folder, m => LogMessage(m), Path.Join(ConfigDirectory, "core"));
             if (_calculator.State == PobCalculator.CoreState.Missing) LogError($"The calculation core of Path of Building is missing in {folder}");
         }
 

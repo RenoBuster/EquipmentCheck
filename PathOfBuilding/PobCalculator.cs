@@ -54,9 +54,10 @@ public sealed class PobCalculator : IDisposable
     private Task _work;
     private volatile PobModel _model;
 
-    public PobCalculator(string folder, Action<string> message)
+    /// <param name="workFolder">Where the core may put the copy it runs from</param>
+    public PobCalculator(string folder, Action<string> message, string workFolder = null)
     {
-        _core = new PobCore(folder);
+        _core = new PobCore(folder, workFolder);
         _message = message;
         State = _core.Available ? CoreState.Off : CoreState.Missing;
     }
