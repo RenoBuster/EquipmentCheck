@@ -59,7 +59,7 @@ public abstract partial class CharacterReader(GameController gc, Action<string, 
     {
         var ids = gc.IngameState.ServerData?.PassiveSkillIds;
         if (ids == null) return null;
-        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new HashSet<string>(PassiveIds.Same);
         foreach (var id in ids)
         {
             if (!_passiveIds.TryGetValue(id, out var name))

@@ -10,6 +10,18 @@ using static PluginShared.Texts;
 
 namespace PluginShared;
 
+/// <summary>Ids of passives. Some end in underscores that other tables and files leave out, so these do not count.</summary>
+public static class PassiveIds
+{
+    public static readonly IEqualityComparer<string> Same = new Comparer();
+
+    private sealed class Comparer : IEqualityComparer<string>
+    {
+        public bool Equals(string a, string b) => string.Equals(a?.TrimEnd('_'), b?.TrimEnd('_'), StringComparison.OrdinalIgnoreCase);
+        public int GetHashCode(string id) => StringComparer.OrdinalIgnoreCase.GetHashCode(id.TrimEnd('_'));
+    }
+}
+
 // Mirror of the game's .build file, format: https://www.pathofexile.com/developer/docs/game. It is only read, never written.
 // Passives, skills and supports may be an object or just the id, a level may be a range or a single number.
 public partial class BuildFile
@@ -24,9 +36,11 @@ public partial class BuildFile
 
     [JsonIgnore] public List<PassiveEntry> MainTree = [];
     [JsonIgnore] public List<PassiveEntry> AscendancyPoints = [];
-    [JsonIgnore] public Dictionary<string, PassiveEntry> PassiveById = new(StringComparer.OrdinalIgnoreCase);
+    [JsonIgnore] public Dictionary<string, PassiveEntry> PassiveById = new(PassiveIds.Same);
     [JsonIgnore] public Dictionary<string, SkillEntry> SkillByKey = [];
     [JsonIgnore] public Dictionary<string, List<(SkillEntry Skill, SupportEntry Support)>> SupportByKey = [];
+    /// <summary>Set once the skills that come from passives have been added.</summary>
+    [JsonIgnore] public bool HasGrantedSkills;
 
     public static BuildFile Load(string path)
     {
@@ -57,15 +71,21 @@ public partial class BuildFile
         foreach (var s in build.Skills)
         {
             s.Supports = (s.Supports ?? []).Where(x => !string.IsNullOrEmpty(x?.Id)).ToList();
-            build.SkillByKey.TryAdd(s.Key, s);
-            foreach (var u in s.Supports)
-            {
-                if (!build.SupportByKey.TryGetValue(u.Key, out var list)) build.SupportByKey[u.Key] = list = [];
-                list.Add((s, u));
-            }
+            build.Register(s);
         }
 
         return build;
+    }
+
+    /// <summary>Makes a skill and its supports known by their keys.</summary>
+    public void Register(SkillEntry s)
+    {
+        SkillByKey.TryAdd(s.Key, s);
+        foreach (var u in s.Supports)
+        {
+            if (!SupportByKey.TryGetValue(u.Key, out var list)) SupportByKey[u.Key] = list = [];
+            list.Add((s, u));
+        }
     }
 
     /// <summary>A stand-in for players without a build file: the skills and supports they have socketed.</summary>
@@ -177,7 +197,9 @@ public abstract class GemEntry : LevelEntry
 public class SkillEntry : GemEntry
 {
     [JsonProperty("support_skills")] public List<SupportEntry> Supports = [];
-    [JsonIgnore] public bool IsFromAscendancy => Key.StartsWith("skillgemascendancy");
+    [JsonIgnore] public bool IsFromAscendancy => FromPassive != null || Key.StartsWith("skillgemascendancy");
+    /// <summary>The file does not list the skill, only the passive that grants it. What its note does not mention is not wrong.</summary>
+    [JsonIgnore] public PassiveEntry FromPassive;
 }
 
 public class SupportEntry : GemEntry;
