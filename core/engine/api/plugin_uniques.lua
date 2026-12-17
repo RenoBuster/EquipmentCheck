@@ -277,6 +277,25 @@ function M.withOtherHand(run)
 	return ok, result
 end
 
+-- Strength, Dexterity and Intelligence that the character lacks for an item, with what the item itself gives.
+-- More than a ring can make up for is hopeless, and not calculating those items saves up to a third of the time.
+local HOPELESS = 10
+local ATTRIBUTES = { { "str", "Str", "Strength" }, { "dex", "Dex", "Dexterity" }, { "int", "Int", "Intelligence" } }
+local function lacksAttributes(item)
+	local output, needs = build.calcsTab.mainOutput, item.requirements or { }
+	for _, one in ipairs(ATTRIBUTES) do
+		local short = (tonumber(needs[one[1] .. "Mod"]) or tonumber(needs[one[1]]) or 0) - number(output[one[2]])
+		if short > HOPELESS then
+			eachLine(item, function(_, modLine)
+				local low, high, what = modLine.line:match("^%+%(?(%d+)%-?(%d*)%)? to (.+)$")
+				if what and (what:find(one[3], 1, true) or what:find("all Attributes", 1, true)) then short = short - (tonumber(high) or tonumber(low)) end
+			end)
+			if short > HOPELESS then return true end
+		end
+	end
+	return false
+end
+
 -- Every unique the character could wear, with average rolls: { name, base, level, text, slots }.
 local SLOTS = { "Weapon 1", "Weapon 2", "Helmet", "Amulet", "Body Armour", "Ring 1", "Ring 2", "Gloves", "Belt", "Boots" }
 api.register("plugin.uniques", function(params)
@@ -287,7 +306,7 @@ api.register("plugin.uniques", function(params)
 		local needs = item.requirements and item.requirements.level or 0
 		-- "No longer obtainable", and prizes of old races.
 		local gone = tostring(item.source or ""):find("No longer", 1, true) or item.base and item.base.tags and item.base.tags.demigods
-		if item.base and needs <= level and not gone and M.isUnique(item) then
+		if item.base and needs <= level and not gone and M.isUnique(item) and not lacksAttributes(item) then
 			local slots = { }
 			for _, name in ipairs(SLOTS) do
 				if tab.slots[name] and tab:IsItemValidForSlot(item, name) then slots[#slots + 1] = name end
