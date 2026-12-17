@@ -46,6 +46,9 @@ end
 -- Preview variants run the same engine with corrected game data; the live site sets no variant.
 local overlay = require("overlay").install(os.getenv("POB_VARIANT"))
 
+-- Unique items that the game has and this release of the engine does not have yet. Only the list to choose from.
+local gameData = require("game_data").install()
+
 local json = require("dkjson")
 local api = require("api.init")
 api.bootSeconds = os.clock() - bootStart

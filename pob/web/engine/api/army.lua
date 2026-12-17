@@ -434,17 +434,29 @@ local function castByMinion(group)
 	return false
 end
 
+-- Since patch 1.0.0c (16 December 2026) the fire spells of a Demon Magus bring Raging Spirits as well. How often
+-- he casts is written down nowhere, so this is a guess, and army.get says so.
+local MAGUS_SHARE = 0.5
+
+-- He casts what is socketed with him in turn.
+local function spellsInGroup(env, group)
+	local count = 0
+	for _, skill in ipairs(env.player.activeSkillList) do
+		if skill.socketGroup == group and skill.skillTypes[SkillType.Spell] and not skill.minion and not skill.activeEffect.grantedEffect.support then count = count + 1 end
+	end
+	return math.max(count, 1)
+end
+
 -- How many Raging Spirits there are at a time: they live for a few seconds, and each cast of a fire
--- spell of one's own brings one or two. Nothing if the build has no such spell.
+-- spell brings one or two. Nothing if neither the player nor a Demon Magus has such a spell.
 local function spiritsOf(env)
-	local source, spells = nil, { }
+	local source, spells, magus = nil, { }, { }
 	for _, skill in ipairs(env.player.activeSkillList) do
 		local effect, group = skill.activeEffect.grantedEffect, skill.socketGroup
 		if group and group.enabled then
 			if TEMPORARY[effect.id] == "spirits" then
 				source = skill
-			elseif skill.skillTypes[SkillType.Spell] and skill.skillTypes[SkillType.Fire] and not skill.minion and not skill.triggeredBy and not effect.support and not castByMinion(group) then
-				-- A Demon Magus does not count: the spell has to be one's own.
+			elseif skill.skillTypes[SkillType.Spell] and skill.skillTypes[SkillType.Fire] and not skill.minion and not skill.triggeredBy and not effect.support then
 				local radius = tonumber(skill.skillData and skill.skillData.radius) or 0
 				for _, set in ipairs(effect.statSets) do
 					for _, pair in ipairs(set.constantStats or { }) do
@@ -473,7 +485,12 @@ local function spiritsOf(env)
 				-- As the calculator does it: what supports multiply, then "less cost" and cost efficiency.
 				local cost = (line.cost and tonumber(line.cost.Mana) or 0) * mods:More(cfg, "SupportManaMultiplier")
 					* math.max(calcLib.mod(mods, cfg, "ManaCost", "Cost"), 0) / math.max(calcLib.mod(mods, cfg, "ManaCostEfficiency", "CostEfficiency"), 0.01)
-				spells[#spells + 1] = { name = effect.name, each = each, time = time, cost = cost, curse = skill.skillTypes[SkillType.AppliesCurse] or false }
+				if castByMinion(group) then
+					-- The speed and the costs of the player are not his.
+					magus[#magus + 1] = { name = effect.name, perSecond = MAGUS_SHARE / spellsInGroup(env, group) / math.max(effect.castTime or 1, 0.1) * each }
+				else
+					spells[#spells + 1] = { name = effect.name, each = each, time = time, cost = cost, curse = skill.skillTypes[SkillType.AppliesCurse] or false }
+				end
 			end
 		end
 	end
@@ -483,15 +500,24 @@ local function spiritsOf(env)
 	for _, one in ipairs(spells) do
 		if one.each / one.time >= fastest * 0.6 and (not spell or one.cost / one.each < spell.cost / spell.each) then spell = one end
 	end
-	if not source or not spell or not source.skillModList then return nil end
+	if not source or not source.skillModList or not spell and #magus == 0 then return nil end
 	local limit = source.skillModList:Sum("BASE", source.skillCfg, "ActiveRagingSpiritLimit")
 	local duration = 5 * calcLib.mod(source.skillModList, source.skillCfg, "Duration", "PrimaryDuration", "SkillAndDamagingAilmentDuration")
 	if limit <= 0 or duration <= 0 then return nil end
-	local casts = limit / duration / spell.each
-	-- A moment for walking and everything else is always needed.
-	local share = math.min(casts * spell.time, 0.8)
-	casts = share / spell.time
-	return { name = spell.name, curse = spell.curse, bodies = math.min(casts * spell.each * duration, limit), limit = limit, casts = casts, share = share, mana = casts * spell.cost, each = spell.each }
+	local his, names = 0, { }
+	for _, one in ipairs(magus) do his, names[#names + 1] = his + one.perSecond * duration, one.name end
+	his = math.min(his, limit)
+	local found = { bodies = his, limit = limit, casts = 0, share = 0, mana = 0, each = 0, magus = his > 0 and his or nil, magusSpells = table.concat(names, " and ") }
+	-- What he leaves open the player has to cast.
+	if spell and limit - his > 0.05 then
+		local casts = (limit - his) / duration / spell.each
+		-- A moment for walking and everything else is always needed.
+		found.share = math.min(casts * spell.time, 0.8)
+		found.casts = found.share / spell.time
+		found.name, found.curse, found.mana, found.each = spell.name, spell.curse, found.casts * spell.cost, spell.each
+		found.bodies = math.min(his + found.casts * spell.each * duration, limit)
+	end
+	return found
 end
 
 local function readTexts(env)
@@ -786,6 +812,13 @@ local function adjusted(measured, output)
 	return model.quick(measured.rated, measured.counts, budget, measured.rules, limits)
 end
 
+-- How many Undead minions the build has, for effects that count them.
+function api.undeadMinions()
+	local count = 0
+	for _, unit in ipairs(units()) do if unit.undead then count = count + unit.count end end
+	return count
+end
+
 function api.armyBestDPS()
 	if not mainIsUnit() then return nil end
 	local measured = base()
@@ -887,7 +920,9 @@ api.register("army.get", function()
 		if list[index].temporary == "spirits" and counts[index] <= 0 then spirits = nil end
 	end
 	if spirits then
-		assumptions[#assumptions + 1] = s_format("%.0f Raging Spirits at a time. For that you cast %s %.1f times a second (%d of them each), which takes %d%% of your time and %.0f mana per second. %s", spirits.bodies, spirits.name, spirits.casts, spirits.each, math.floor(spirits.share * 100 + 0.5), spirits.mana, spirits.curse and "Their damage does not depend on the level of that spell, but the curse does: at a low level it does not affect high-level monsters." or "The level of that spell does not matter for them, so a low one saves mana.")
+		local own = spirits.casts > 0 and s_format(" For that you cast %s %.1f times a second (%d of them each), which takes %d%% of your time and %.0f mana per second. %s", spirits.name, spirits.casts, spirits.each, math.floor(spirits.share * 100 + 0.5), spirits.mana, spirits.curse and "Their damage does not depend on the level of that spell, but the curse does: at a low level it does not affect high-level monsters." or "The level of that spell does not matter for them, so a low one saves mana.") or ""
+		local his = spirits.magus and s_format(" %s come from your Demon Magus, who casts %s. That is counted as if he cast half of the time: how often he does is not known.", spirits.casts > 0 and s_format("%.0f", spirits.magus) or "They", spirits.magusSpells) or ""
+		assumptions[#assumptions + 1] = s_format("%.0f Raging Spirits at a time.", spirits.bodies) .. his .. own
 	end
 	if swarm then
 		assumptions[#assumptions + 1] = s_format("Ravenous Swarm: %d swarms at a time, and you stand within 4 metres of the target.", swarm)
@@ -982,7 +1017,8 @@ api.register("army.get", function()
 	end
 	if spirits then
 		without("spirits", 0.5, "Half as many Raging Spirits")
-		without("spirits", 0, "You cast nothing, so there are no Raging Spirits")
+		if spirits.magus and spirits.casts > 0 then without("spirits", spirits.magus / spirits.bodies, "You cast nothing, only your Demon Magus does") end
+		without("spirits", 0, spirits.magus and "Nobody casts, so there are no Raging Spirits" or "You cast nothing, so there are no Raging Spirits")
 	end
 	if swarm then without("swarm", 0, "You keep your distance, so Ravenous Swarm does nothing") end
 	if thrown then variants[#variants + 1] = variant("Only one grenade of each throw hits the target", { onePiece = true }) end

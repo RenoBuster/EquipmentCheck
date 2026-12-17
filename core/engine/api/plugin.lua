@@ -3,11 +3,13 @@
 -- The plugin sends what it reads from the game (passives, gems, gear, character values).
 -- Here it becomes an ordinary PoB build that items can be measured against.
 --
---   plugin.load   { level, class, ascendancy, passives, weaponSets, gems, items, jewels, stats, main }
+--   plugin.load   { level, class, ascendancy, passives, weaponSets, gems, monsters, items, jewels, stats, main }
 --   plugin.check  { list = { { key, slot, text, old } } }
+--   plugin.uniques { level } -> every unique the character could wear, see plugin_uniques.lua
 --   plugin.take   { } -> the same data from a loaded build, only for tests
 
 local api = require("api.init")
+local uniques = require("api.plugin_uniques")
 
 -- The core runs next to the game: better to clean up often than to hold a lot of memory
 collectgarbage("setpause", 115)
@@ -162,11 +164,34 @@ local function unknownNote(list, what)
 	return #list .. " " .. what .. " unknown: " .. table.concat(shown, ", ") .. (#list > 12 and " ..." or "")
 end
 
-local function gemLine(gem)
+-- Spectres and tamed beasts are whatever the player bound. The gem does not say which monster that is, the game only
+-- shows the monsters that are there: { spectre = { id, ... }, beast = { id, ... } }.
+local monsterTable
+local function monsterOf(path)
+	if not monsterTable then
+		monsterTable = { }
+		for id in pairs(data.spectres) do monsterTable[id:lower():gsub("_+$", "")] = id end
+	end
+	return monsterTable[tostring(path):lower():gsub("@.*$", ""):gsub("_+$", "")]
+end
+
+local SUMMONS = { SummonSpectrePlayer = "spectre", SummonBeastPlayer = "beast" }
+local function summonKind(id)
+	for _, gem in pairs(data.gemsByGameId[id] or { }) do if SUMMONS[gem.grantedEffectId] then return SUMMONS[gem.grantedEffectId] end end
+end
+
+local function gemLine(gem, monsters, missing)
 	local id = gemOf(gem.id)
 	if not id then return nil end
-	return string.format('<Gem enabled="true" enableGlobal1="true" enableGlobal2="true" count="1" level="%d" quality="%d" gemId="%s"/>',
-		math.max(1, tonumber(gem.level) or 1), tonumber(gem.quality) or 0, escape(id))
+	local kind, extra = summonKind(id), ""
+	if kind then
+		-- Two gems of a kind: each gets its own monster if there are as many
+		local list = monsters[kind] or { }
+		local monster = #list > 1 and table.remove(list, 1) or list[1]
+		if monster then extra = string.format(' skillMinion="%s" skillMinionCalcs="%s"', escape(monster), escape(monster)) else missing[#missing + 1] = kind end
+	end
+	return string.format('<Gem enabled="true" enableGlobal1="true" enableGlobal2="true" count="1" level="%d" quality="%d" gemId="%s"%s/>',
+		math.max(1, tonumber(gem.level) or 1), tonumber(gem.quality) or 0, escape(id), extra)
 end
 
 local function buildXml(params, notes)
@@ -189,8 +214,20 @@ local function buildXml(params, notes)
 
 	local out = { '<?xml version="1.0" encoding="UTF-8"?>', "<PathOfBuilding2>" }
 	local function add(text, ...) out[#out + 1] = select("#", ...) > 0 and string.format(text, ...) or text end
-	add('<Build level="%d" targetVersion="0_1" characterLevelAutoMode="false" className="%s" ascendClassName="%s" mainSocketGroup="1" viewMode="ITEMS"></Build>',
+	add('<Build level="%d" targetVersion="0_1" characterLevelAutoMode="false" className="%s" ascendClassName="%s" mainSocketGroup="1" viewMode="ITEMS">',
 		params.level or 1, escape(class.name), escape(ascend and ascend.name or "None"))
+	local monsters, unknownSummons = { }, { }
+	for kind, list in pairs(params.monsters or { }) do
+		monsters[kind] = { }
+		for _, path in ipairs(list) do
+			local id = monsterOf(path)
+			if id then
+				table.insert(monsters[kind], id)
+				add('<%s id="%s"/>', kind == "beast" and "BeastCompanion" or "Spectre", escape(id))
+			end
+		end
+	end
+	add("</Build>")
 
 	add('<Items activeItemSet="1" showStatDifferences="true">')
 	local slots, sockets, count = { }, { }, 0
@@ -214,12 +251,12 @@ local function buildXml(params, notes)
 	add('<Skills activeSkillSet="1" defaultGemLevel="normalMaximum" defaultGemQuality="0"><SkillSet id="1" title="Default">')
 	local groups, noGem = { }, { }
 	for _, gem in ipairs(params.gems or { }) do
-		local line = gemLine(gem)
+		local line = gemLine(gem, monsters, unknownSummons)
 		if line then
 			add('<Skill enabled="true" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">')
 			add((line:gsub("%%", "%%%%")))
 			for _, support in ipairs(gem.supports or { }) do
-				local one = gemLine(support)
+				local one = gemLine(support, monsters, unknownSummons)
 				if one then add((one:gsub("%%", "%%%%"))) else noGem[#noGem + 1] = support.id end
 			end
 			add("</Skill>")
@@ -238,7 +275,7 @@ local function buildXml(params, notes)
 	end
 	add("<Sockets>" .. table.concat(sockets, "") .. "</Sockets></Spec></Tree>")
 	add("</PathOfBuilding2>")
-	return table.concat(out, "\n"), nodes
+	return table.concat(out, "\n"), nodes, unknownSummons
 end
 
 local function customMods(text)
@@ -392,10 +429,14 @@ local function mergeGranted()
 	end
 end
 
+-- The worn items as they were measured last, by slot. Hundreds of items are compared with the same one.
+local wornCache = { }
+
 api.register("plugin.load", function(params)
 	local notes = { }
+	wornCache = { }
 	currentLevel = tonumber(params.level) or 1
-	local xml, nodes = buildXml(params, notes)
+	local xml, nodes, unknownSummons = buildXml(params, notes)
 	local function load()
 		api.handlers["build.loadXml"]({ xml = xml, name = "Equipment Check" })
 		local lost = 0
@@ -427,6 +468,7 @@ api.register("plugin.load", function(params)
 		memory = math.floor(collectgarbage("count") / 1024),
 		class = summary.className, ascendancy = summary.ascendClassName, skill = name, skills = skills and api.array(skills) or nil, choice = choice, stat = stat,
 		damage = summary.output[stat], pool = summary.output.TotalEHP, minions = summary.output.ArmyElementalMaximumHitTaken,
+		unknownSummons = #unknownSummons > 0 and unknownSummons[1] or nil,
 		compare = api.array(compare), fixed = api.array(lines), notes = api.array(notes),
 		xml = params.export and build:SaveDB("plugin") or nil,
 	}
@@ -451,46 +493,84 @@ local function percent(a, b)
 	return b > 0 and (a / b - 1) * 100 or 0
 end
 
+-- One item in its slot: { sure, guess, open }, see plugin_uniques.lua.
+local function measure(calc, slot, text)
+	local item = made(text)
+	if not item.base then return nil, "unknown base" end
+	local sure, guess, open = uniques.measure(calc, slot, item)
+	if not sure then return nil, "no result" end
+	return { sure = sure, guess = guess, open = open, unread = uniques.isUnique(item) and #open or unreadOf(item) }
+end
+
+local function missing(output, name) return (tonumber(output["Req" .. name]) or 0) - (tonumber(output[name]) or 0) end
+
 -- Put items into their slot one after the other and measure the change.
 api.register("plugin.check", function(params)
 	api.requireBuild()
 	local calc, reference = api.calculator()
 	local damage = damageStat(reference)
-	local out, worn, unread = { }, { }, { }
-	for _, one in ipairs(params.list or { }) do
+	local plain = { sure = reference, guess = reference, open = { }, unread = 0 }
+	local out = { }
+	local function change(after, base)
+		return percent(after[damage], base[damage]), percent(after.TotalEHP, base.TotalEHP), percent(after.ArmyElementalMaximumHitTaken, base.ArmyElementalMaximumHitTaken)
+	end
+	-- Items to try with the Sceptre in the other hand come last and share one switch
+	local switched = { }
+	local function tryOne(one, calc)
+		local slot = one.slot == uniques.OTHER_HAND and "Weapon 1" or one.slot
 		-- The comparison is with the old item put in the same way: some values change by the act of replacing alone
-		local base = reference
+		local base = plain
 		if one.old then
-			if worn[one.slot] == nil then
-				local ok, before = pcall(function()
-					local item = made(one.old)
-					unread[one.slot] = item.base and unreadOf(item) or 0
-					return calc({ repSlotName = one.slot, repItem = item })
-				end)
-				worn[one.slot] = ok and before or false
+			local known = wornCache[slot]
+			if not known or known.text ~= one.old then
+				local ok, before = pcall(measure, calc, slot, one.old)
+				known = { text = one.old, result = ok and before or plain }
+				wornCache[slot] = known
 			end
-			base = worn[one.slot] or reference
+			base = known.result
 		end
 		local row = { key = one.key }
-		local ok, item = pcall(made, one.text)
-		if ok and item.base then
-			local fine, after = pcall(calc, { repSlotName = one.slot, repItem = item })
-			if fine and after then
-				row.damage, row.pool = percent(after[damage], base[damage]), percent(after.TotalEHP, base.TotalEHP)
-				row.minions = percent(after.ArmyElementalMaximumHitTaken, base.ArmyElementalMaximumHitTaken)
-				-- Only report what is newly missing because of the swap
-				for _, name in ipairs({ "Str", "Dex", "Int" }) do
-					local missing = (after["Req" .. name] or 0) - (after[name] or 0)
-					if missing > 0 and missing > (base["Req" .. name] or 0) - (base[name] or 0) then row.unusable = true end
-				end
-				row.unread, row.oldUnread = unreadOf(item), unread[one.slot] or 0
-			else
-				row.error = tostring(after)
+		local ok, after, problem = pcall(measure, calc, slot, one.text)
+		if ok and after then
+			row.damage, row.pool, row.minions = change(after.sure, base.sure)
+			-- Effects that depend on the fight, on either side
+			if after.guess ~= after.sure or base.guess ~= base.sure then
+				local guess = { }
+				guess.damage, guess.pool, guess.minions = change(after.guess, base.guess)
+				row.guess = guess
 			end
+			-- Only report what is newly missing because of the swap
+			for _, name in ipairs({ "Str", "Dex", "Int" }) do
+				local short = missing(after.sure, name)
+				if short > 0 and short > missing(base.sure, name) then row.unusable, row.short = true, math.max(row.short or 0, math.ceil(short)) end
+			end
+			local left = tonumber(after.sure.SpiritUnreserved) or 0
+			if left < 0 and left < (tonumber(base.sure.SpiritUnreserved) or 0) then row.spirit = math.ceil(-left) end
+			row.unread, row.oldUnread = after.unread, base.unread
+			row.open = #after.open > 0 and api.array(after.open) or nil
+			row.oldOpen = #base.open > 0 and api.array(base.open) or nil
 		else
-			row.error = "item: " .. (ok and "unknown base" or tostring(item))
+			row.error = "item: " .. tostring(ok and problem or after)
 		end
 		out[#out + 1] = row
+	end
+	for _, one in ipairs(params.list or { }) do
+		if one.slot == uniques.OTHER_HAND then switched[#switched + 1] = one else tryOne(one, calc) end
+	end
+	if #switched > 0 then
+		-- What is worn has to be measured before the hands change
+		if switched[1].old and not (wornCache["Weapon 1"] and wornCache["Weapon 1"].text == switched[1].old) then
+			local ok, before = pcall(measure, calc, "Weapon 1", switched[1].old)
+			wornCache["Weapon 1"] = { text = switched[1].old, result = ok and before or plain }
+		end
+		local done = #out
+		local ok, problem = uniques.withOtherHand(function()
+			local there = api.calculator()
+			for _, one in ipairs(switched) do tryOne(one, there) end
+		end)
+		if not ok then
+			for index = #out - done + 1, #switched do out[#out + 1] = { key = switched[index].key, error = "other hand: " .. tostring(problem) } end
+		end
 	end
 	return { stat = damage, rows = api.array(out) }
 end)
@@ -507,6 +587,7 @@ api.register("plugin.take", function()
 		if (node.allocMode or 0) > 0 then out.weaponSets[name] = node.allocMode end
 	end
 	table.sort(out.passives)
+	out.monsters = { spectre = api.array({ }), beast = api.array({ }) }
 	local ascend = spec.curAscendClass
 	out.ascendancy = ascend and ascend.internalId or nil
 	for _, group in ipairs(build.skillsTab.socketGroupList) do
@@ -515,6 +596,8 @@ api.register("plugin.take", function()
 			for _, gem in ipairs(group.gemList) do
 				if gem.enabled and gem.gemData and gem.gemData.gameId then
 					local one = { id = gem.gemData.gameId, level = gem.level, quality = gem.quality }
+					local kind = summonKind(gem.gemData.gameId)
+					if kind and gem.skillMinion then table.insert(out.monsters[kind], gem.skillMinion) end
 					if gem.gemData.grantedEffect and gem.gemData.grantedEffect.support then
 						supports[#supports + 1] = one
 					elseif skill then

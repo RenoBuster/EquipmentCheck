@@ -9,6 +9,8 @@ What goes in:
   * src/, runtime/lua and the few libraries the calculation needs, from the clone. Nothing there is changed.
   * core/engine/ from this repository: the JSON interface (api/plugin.lua) and the minion army model.
   * core/host/ from this repository, compiled with "dotnet publish": starts LuaJIT without the Path of Building window.
+    Only with --host, after its source has changed. Otherwise the programs that are there stay: every build gives other
+    bytes, and players of old versions cannot update a program that is running.
 What stays out: graphics, old passive trees, export scripts and everything for the user interface.
 
 Needs Python 3.10+ and the .NET 10 SDK. No other packages.
@@ -69,7 +71,7 @@ def update_passive_ids(source, tree):
     print(f'  {len(found)} passive ids')
 
 
-def main(source):
+def main(source, new_host):
     source = os.path.abspath(source)
     if not os.path.exists(f'{source}/src/HeadlessWrapper.lua'):
         sys.exit(f'{source} is not a clone of PathOfBuilding-PoE2')
@@ -92,6 +94,17 @@ def main(source):
         shutil.copy(f'{source}/{name}', f'{fresh}/{name}')
     shutil.copytree(f'{ROOT}/core/engine', f'{fresh}/web/engine')
 
+    if not new_host and os.path.exists(f'{target}/host/luahost.exe'):
+        shutil.copytree(f'{target}/host', f'{fresh}/host')
+    else:
+        build_host(fresh)
+
+    shutil.rmtree(target, ignore_errors=True)
+    os.replace(fresh, target)
+    print(f'{count} files, {size / 1e6:.0f} MB -> pob/. Now run: dotnet run --project tests')
+
+
+def build_host(fresh):
     with tempfile.TemporaryDirectory() as temp:
         result = subprocess.run(['dotnet', 'publish', f'{ROOT}/core/host/luahost.csproj', '-c', 'Release', '-o', f'{temp}/out', '--nologo', '-v', 'q',
                                  f'-p:BaseIntermediateOutputPath={temp}/obj/', f'-p:OutputPath={temp}/bin/'])
@@ -101,12 +114,9 @@ def main(source):
         for name in ('luahost.exe', 'luahost.dll', 'luahost.runtimeconfig.json', 'luahost.deps.json'):
             shutil.copy(f'{temp}/out/{name}', f'{fresh}/host/{name}')
 
-    shutil.rmtree(target, ignore_errors=True)
-    os.replace(fresh, target)
-    print(f'{count} files, {size / 1e6:.0f} MB -> pob/. Now run: dotnet run --project tests')
-
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    folders = [a for a in sys.argv[1:] if a != '--host']
+    if len(folders) != 1:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(folders[0], '--host' in sys.argv)
