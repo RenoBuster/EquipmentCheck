@@ -87,7 +87,7 @@ Tested with publicly shared builds. Each recommendation was checked against the 
 | Share of the possible gain the recommendations reach, early mappers | 98 % |
 | The same for finished endgame builds | 78 % |
 | 79 real trade offers, same verdict as the original build | 94 % |
-| 138 uniques worn in the 61 builds that are called weak | 7, without their effects it was 39 |
+| 138 uniques worn in the 61 builds that are called weak | 6, without their effects it was 39 |
 | Worn uniques that no other unique beats on the same character | 68 of 138 |
 
 How much does the quality of the guide matter? The same 14 characters, each with different guides. 100 % is the best advice any of them led to.

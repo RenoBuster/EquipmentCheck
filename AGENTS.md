@@ -83,7 +83,9 @@ Path of Building leaves many lines of uniques out: it does not know the wording,
 - `guess`: plus the estimates. Advice uses `PobGain.Careful`, whichever of the two speaks less for the new item.
 - `open`: lines that are in no number. Show them, never guess.
 
-Some lines are worse than unknown: the engine reads them and then waits for a value in its Config tab ("Enemies Chilled by your Hits increase damage taken by Chill Magnitude"). They look as if they were counted. `SILENT` in `plugin_uniques.lua` fills in what follows from the build. To find more of them, take one line away at a time on many builds and list those that never change any number.
+Some lines are worse than unknown: the engine reads them and then waits for a value in its Config tab ("Enemies Chilled by your Hits increase damage taken by Chill Magnitude"). They look as if they were counted. `estimates.explain` in `unique_estimates.lua` fills in what follows from the build and has words for the rest. To find more of them, take one line away at a time on many builds and list those that never change any number.
+
+An open line can be a drawback ("-10% to all Elemental Resistances per Power Charge"). Such an item looks better than it is: `PobGain.Drawback`, it is never suggested.
 
 `PobUniques.cs` measures every unique the character could wear, slot by slot, after the mods and only while the gear check is switched on. `GearCheck.SuggestUniques` picks, `GearCheck.Measure` decides whether a worn unique stays (`Keep`). Who wears a unique usually has a reason: it only counts as weak if nothing speaks for it any more.
 

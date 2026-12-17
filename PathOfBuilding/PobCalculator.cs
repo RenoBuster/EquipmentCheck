@@ -23,6 +23,8 @@ public record PobGain(double Damage, double Survival, double Minions, bool Unwea
     /// <summary>Spirit and attributes that would be missing for what the character uses now.</summary>
     public int MissingSpirit { get; init; }
     public int MissingAttribute { get; init; }
+    /// <summary>One of the open lines is a drawback, so the item looks better than it is.</summary>
+    public bool Drawback { get; init; }
 
     /// <summary>For advice: with or without the estimates, whichever speaks less for the new item.</summary>
     public PobGain Careful => Estimated is { } e && e.Points < Points ? this with { Damage = e.Damage, Survival = e.Survival, Minions = e.Minions } : this;
@@ -252,7 +254,7 @@ public sealed class PobCalculator : IDisposable
         return new PobGain(Number(r["damage"]), Number(r["pool"]), Number(r["minions"]), (bool?)r["unusable"] ?? false, (int?)r["unread"] ?? 0, null, (int?)r["oldUnread"] ?? 0)
         {
             Estimated = r["guess"] is JObject g ? new PobGain(Number(g["damage"]), Number(g["pool"]), Number(g["minions"])) : null,
-            Open = Lines("open"), OldOpen = Lines("oldOpen"), MissingSpirit = (int)Number(r["spirit"]), MissingAttribute = (int)Number(r["short"])
+            Open = Lines("open"), OldOpen = Lines("oldOpen"), MissingSpirit = (int)Number(r["spirit"]), MissingAttribute = (int)Number(r["short"]), Drawback = (bool?)r["drawback"] ?? false
         };
     }
 

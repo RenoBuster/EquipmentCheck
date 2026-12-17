@@ -133,7 +133,7 @@ public partial class GearCheck
     private static bool IsWorthwhile(UniqueGain u, SlotState s)
     {
         var g = u.Gain.Careful;
-        return g.MissingSpirit == 0 && g.MissingAttribute <= 10 && g.Survival >= -35 && g.Damage >= -15 && g.Damage + 0.5 * g.Survival >= 3
+        return !g.Drawback && g.MissingSpirit == 0 && g.MissingAttribute <= 10 && g.Survival >= -35 && g.Damage >= -15 && g.Damage + 0.5 * g.Survival >= 3
                && g.Points >= Threshold(s, 5) && g.Points >= s.PointsSimple + 2 && g.Points >= s.PointsFull * 0.8;
     }
 

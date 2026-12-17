@@ -142,7 +142,7 @@ await Group("rating", () =>
     Test("uniques: the best ones first, weak ones not at all", Suggested(WithGains(4, 10), ("weak", new(3, 0, 0)), ("good", new(12, 0, 0)), ("best", new(20, -10, 0))).SequenceEqual(["best", "good"]));
     Test("uniques: not if an ordinary item does the same", Suggested(WithGains(12, 13), ("same", new(12, 0, 0))).Count == 0);
     Test("uniques: not if a good item does far more", Suggested(WithGains(4, 40), ("small", new(12, 0, 0))).Count == 0);
-    Test("uniques: not if something breaks", Suggested(WithGains(0, 0), ("spirit", new PobGain(30, 0, 0) { MissingSpirit = 20 }), ("attributes", new PobGain(30, 0, 0, true) { MissingAttribute = 40 }), ("fragile", new(60, -50, 0)), ("harmless", new(-40, 300, 0)), ("minions only", new(0, 0, 300))).Count == 0);
+    Test("uniques: not if something breaks", Suggested(WithGains(0, 0), ("spirit", new PobGain(30, 0, 0) { MissingSpirit = 20 }), ("attributes", new PobGain(30, 0, 0, true) { MissingAttribute = 40 }), ("fragile", new(60, -50, 0)), ("harmless", new(-40, 300, 0)), ("hidden drawback", new PobGain(40, 0, 0) { Drawback = true }), ("minions only", new(0, 0, 300))).Count == 0);
     Test("uniques: estimates never help a suggestion, but may stop it", Suggested(WithGains(0, 0), ("maybe", new PobGain(2, 0, 0) { Estimated = new(50, 0, 0) }), ("doubt", new PobGain(50, 0, 0) { Estimated = new(2, 0, 0) })).Count == 0);
     var crown = new ItemData("Helmet", "Guarded Helm", "Test Crown", 1, ["+10 to maximum Life"]);
     bool Replaced(GearCheck check) => check.Quick.Concat(check.Big).Any(s => s.SlotId == "Helm1");
@@ -325,6 +325,8 @@ await Group("core", async () =>
     Test("what has no number is named", luck.Open.SequenceEqual(["This line exists nowhere"]) && luck.Unread == 1, string.Join("; ", luck.Open));
     var backwards = await Gain("Amulet1", amulet, Amulet("This line exists nowhere"));
     Test("the same for the worn item", backwards.OldOpen.Count == 1 && backwards.OldUnread == 1);
+    var downside = await Gain("Amulet1", Amulet("Take 100 Chaos damage per second per Endurance Charge"), amulet);
+    Test("a drawback no number contains is noticed", downside is { Error: null, Drawback: true, Open.Count: 1 } && !none.Drawback && !lives.Drawback, string.Join("; ", downside.Open));
     var mace = core.Uniques().First(u => u.SlotIds.Contains(PobText.OtherHand));
     var (instead, beside) = (await Gain("Weapon1", mace.Text, PobText.From(worn["Weapon1"])), await Gain(PobText.OtherHand, mace.Text, PobText.From(worn["Weapon1"])));
     Test("the sceptre in the other hand keeps its Spirit", instead.Error == null && beside.Error == null && beside.Damage > instead.Damage, $"{mace.Name}: {PobText.Short(instead)} alone, {PobText.Short(beside)} with the sceptre");
