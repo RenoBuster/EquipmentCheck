@@ -30,7 +30,7 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 
 <img src="docs/trade-search.png" width="590" alt="Hint at a trade button">
 
-**Vendors and quest rewards.** The colour tells how many useful mods an item has, the arrow that it beats what you wear. Every item under the mouse is measured.
+**Vendors and quest rewards.** The colour tells how many useful mods an item has, the arrow that it beats what you wear. Every item under the mouse is measured. On the ground only identified items that fit your build get a note.
 
 <img src="docs/vendor.png" width="900" alt="Vendor with framed items and the hint for an amulet">
 

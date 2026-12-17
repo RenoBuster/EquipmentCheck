@@ -80,7 +80,7 @@ public class GearSettings
     [Menu("Arrow when it looks better than your worn item", "Compares matching mods only, not base stats like armour or weapon damage.")]
     public ToggleNode Compare { get; set; } = new(true);
 
-    [Menu("Hint when hovering gear")]
+    [Menu("Hint when hovering gear", "On the ground only for identified items that fit your build")]
     public ToggleNode Hover { get; set; } = new(true);
 
     [Menu("Ignore rolls below % of the build's goal", "Example: the build wants +35 life. At 30 a +7 life roll does not count.")]

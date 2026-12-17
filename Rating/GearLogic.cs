@@ -17,6 +17,9 @@ public record Wish(string Text, ModKind Kind, HashSet<string> Words, double Weig
 /// <summary>What is known about an item, independent of the game.</summary>
 public record ItemData(string ItemClass, string Name, string UniqueName, int RequiredLevel, List<string> Mods)
 {
+    /// <summary>Not identified: the mods are unknown, so nothing can be said about the item.</summary>
+    public bool Identified { get; init; } = true;
+
     // Base values without mods, 0: the item has none or it is unreadable
     public int ArmourBase { get; init; }
     public int EvasionBase { get; init; }
@@ -414,6 +417,10 @@ public static partial class GearLogic
 
     /// <summary>Rough comparison with the worn item. Only counts matching mods, not base values like armour or damage.</summary>
     public static bool SeemsBetter(Rating fresh, double worn) => fresh != null && fresh.Points >= 1 && fresh.Points > worn * 1.1 + 0.5;
+
+    /// <summary>On the ground the mouse just passes over items. Only identified ones that fit get a hint there: by a matching mod, or because they measure better.</summary>
+    /// <param name="gain">Measured points compared with the worn item. Null: not measured (yet)</param>
+    public static bool HintOnGround(ItemData item, Rating rating, double? gain) => item is { Identified: true } && (rating is { Tier: > 0 } || gain > 0.5);
 
     #endregion
 

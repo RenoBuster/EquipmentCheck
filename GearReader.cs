@@ -91,7 +91,7 @@ public partial class GearReader(GameController gc, Action<string, Exception> err
         var lines = mods.Identified ? ModLines(mods, jewellery) : [];
         // The game also stores the name of rare items in UniqueName, only the rarity makes it a unique
         var unique = mods.ItemRarity == ItemRarity.Unique;
-        var data = new ItemData(itemClass, baseType.Name, unique ? mods.UniqueName ?? "" : "", mods.RequiredLevel, lines) { Title = unique ? "" : mods.UniqueName ?? "" };
+        var data = new ItemData(itemClass, baseType.Name, unique ? mods.UniqueName ?? "" : "", mods.RequiredLevel, lines) { Title = unique ? "" : mods.UniqueName ?? "", Identified = mods.Identified };
         if (item.TryGetComponent<Armour>(out var armour)) data = data with { ShieldBase = Plausible(armour.EnergyShieldScore), ArmourBase = Plausible(armour.ArmourScore), EvasionBase = Plausible(armour.EvasionScore) };
         if (item.TryGetComponent<Weapon>(out var weapon)) data = data with { DamageMin = Plausible(weapon.DamageMin), DamageMax = Plausible(weapon.DamageMax), AttackMs = Plausible(weapon.AttackTime) };
         if (item.TryGetComponent<AttributeRequirements>(out var a)) data = data with { Str = Plausible(a.strength), Dex = Plausible(a.dexterity), Int = Plausible(a.intelligence) };
@@ -161,6 +161,10 @@ public partial class GearReader(GameController gc, Action<string, Exception> err
     }
 
     public long ModHash(Entity item) => item.TryGetComponent<Mods>(out var mods) ? mods.Hash : 0;
+
+    /// <summary>Whether this item, found under the mouse, lies on the ground.</summary>
+    public bool IsOnGround(Entity item) =>
+        Game.IngameState.IngameUi.ItemsOnGroundLabelElement?.ItemOnHover is { Address: not 0 } ground && ground.TryGetComponent<WorldItem>(out var w) && w.ItemEntity?.Address == item.Address;
 
     /// <summary>Worn items by slot ("Helm1", "Ring2"). The names are the same as in the build file.</summary>
     public Dictionary<string, Entity> Worn()

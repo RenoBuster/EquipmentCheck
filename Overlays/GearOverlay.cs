@@ -68,10 +68,14 @@ public partial class EquipmentCheckCore
 
         ReadWorn();
         var pob = _wornAddresses.Contains(item.Address) ? null : PobFor(PobItem(item), true);
-        if (RateGear(item) is not { } b)
+        double? gain = pob?.Gain is { Error: null } pg ? Math.Max(pg.Points, pob.LikeOld?.Points ?? 0) : null;
+        var rating = RateGear(item);
+        if (_reader.IsOnGround(item) && !GearLogic.HintOnGround(rating?.Item ?? PobItem(item), rating, gain)) return false;
+
+        if (rating is not { } b)
         {
             // The estimate only knows what the build plan names. Path of Building also finds items the plan does not think of
-            if (pob?.Gain is { Error: null } pg && Math.Max(pg.Points, pob.LikeOld?.Points ?? 0) > 0.5)
+            if (gain > 0.5)
             {
                 DrawNoteBox("gear", () =>
                 {

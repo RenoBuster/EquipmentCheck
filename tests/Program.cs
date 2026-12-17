@@ -113,6 +113,11 @@ await Group("rating", () =>
     var strong = Rate(Item("Amulet", "Azure Amulet", "+1 to Level of all Minion Skills", "+20 to Spirit"));
     var weak = Rate(Item("Amulet", "Azure Amulet", "+12 to maximum Mana", "10% increased Light Radius"));
     Test("minion levels beat filler mods", strong.Points > (weak?.Points ?? 0) + 3, $"{strong.Points:0.0} against {weak?.Points ?? 0:0.0}");
+    var robe = new ItemData("Body Armour", "Silk Robe", "", 1, []) { Identified = false };
+    Test("ground: nothing about unidentified items", Rate(robe) is var unknown && !GearLogic.HintOnGround(unknown?.Item ?? robe, unknown, null) && !GearLogic.HintOnGround(strong.Item with { Identified = false }, strong, 20));
+    Test("ground: identified and matching", GearLogic.HintOnGround(strong.Item, strong, null));
+    var useless = Item("Amulet", "Azure Amulet", "10% increased Light Radius");
+    Test("ground: without a matching mod only if it measures better", Rate(useless) is var none && none is not { Tier: > 0 } && !GearLogic.HintOnGround(useless, none, null) && !GearLogic.HintOnGround(useless, none, -4) && GearLogic.HintOnGround(useless, none, 3));
     var hammer = new ItemData("Two Hand Mace", "Anvil Maul", "", 67, ["103% increased Physical Damage", "Adds 26 to 33 Physical Damage", "20% increased Attack Speed"]) { DamageMin = 86, DamageMax = 117, AttackMs = 909 };
     var withRunes = hammer with { Runes = ["18% increased Physical Damage", "18% increased Physical Damage"] };
     Test("runes raise the DPS the way the trade site shows it", Math.Abs(TradeSearch.Dps(withRunes, 1, true) / TradeSearch.Dps(hammer) - 2.39 / 2.03) < 0.001);
