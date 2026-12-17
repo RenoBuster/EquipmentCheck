@@ -37,6 +37,10 @@ public static class Hud
         return null;
     }
 
+    /// <summary>Tooltip of an element that certainly shows one. In the passive tree the game reports it as hidden although it is there.</summary>
+    public static RectangleF? TooltipOf(Element e, GameController gc) =>
+        Try(() => e?.Tooltip) is { Address: not 0 } tip && Try(tip.GetClientRect) is var r && IsPlausible(r, ScreenSize(gc)) ? r : null;
+
     /// <summary>
     /// The area our drawings have to leave out in this frame. If there must be a tooltip but none is found, that is everything:
     /// rather nothing for a moment than something on top of the text the player wants to read.
@@ -101,7 +105,8 @@ public static class Hud
         var (mouse, screen) = (Input.MousePosition, ScreenSize(gc));
         var atMouse = new RectangleF(mouse.X - 10, mouse.Y - 10, 40, 40);
         var keepFree = Hovered(gc) is { Address: not 0 } hover && hover.GetClientRectCache is { Width: > 10 and < 500, Height: > 10 and < 600 } r && r.Contains(mouse) ? r : atMouse;
-        NoteBox.Box(id, GameTooltip(gc) ?? atMouse, screen, opacity, content, keepFree, onButton);
+        var tooltip = GameTooltip(gc) ?? (Style.GameTooltip is { } known && IsPlausible(known, screen) ? known : null);
+        NoteBox.Box(id, tooltip ?? atMouse, screen, opacity, content, keepFree, onButton);
     }
 }
 
