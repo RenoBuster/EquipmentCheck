@@ -458,7 +458,12 @@ M.lines = {
 		local hits = number(output.TotalNumberOfHits)
 		if hits <= 0 then return nil end
 		local extra = value / (100 - value)
-		return { adds = { pool = number(output.TotalEHP) / hits * extra }, average = true, why = ("you survive %s on average, however hard it is"):format(extra == 1 and "one more hit" or ("%g more hits"):format(round(extra * 10) / 10)) }
+		-- Who cannot take a single hit would seem to live five times as long with one more.
+		local whole, own = number(output.TotalEHP) / hits * extra, number(output.TotalEHP)
+		return {
+			adds = { pool = math.min(whole, own) }, average = true, why = ("you survive %s on average, however hard it is"):format(extra == 1 and "one more hit" or ("%g more hits"):format(round(extra * 10) / 10)),
+			note = whole > own and "Counted as no more than double, because a single hit of this enemy kills you otherwise." or nil,
+		}
 	end },
 	{ "^Dodge Roll avoids all Hits$", function()
 		return { mods = { mod("AvoidAllDamageFromHitsChance", "BASE", 15) }, average = true, estimate = "you roll in time for one hit in seven that you could not have avoided otherwise" }
@@ -569,6 +574,224 @@ M.lines = {
 		return { text = ("About %s Physical Damage each time a minion dies, before the enemy's Armour."):format(thousands(life * 0.1)) }
 	end },
 }
+
+-- Looks a line up in a list of these.
+local function find(list, line, output, undead, item)
+	for _, entry in ipairs(list) do
+		local found = { line:match(entry[1]) }
+		if found[1] then
+			-- Patterns without a capture give what they matched.
+			if not entry[1]:gsub("%%.", ""):find("(", 1, true) then found = { } end
+			local count = #found
+			found[count + 1], found[count + 2], found[count + 3] = output, undead, item
+			return effects.resolve(entry[2](unpack(found, 1, count + 3)))
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- lines the engine reads and then does nothing with
+
+-- It knows the words, but what they ask for is not there: Rage nobody has, a Chill nobody has written into the
+-- Config. Such a line changes nothing and would pass for worthless.
+
+-- How strong a Chill the cold damage of the build makes, as the engine works it out (CalcOffence, calcPerform).
+local function chillOf(output)
+	local rules = data.nonDamagingAilment and data.nonDamagingAilment.Chill
+	local best = 0
+	for _, hand in ipairs({ output, output.MainHand or { }, output.OffHand or { } }) do
+		local threshold = number(hand.chillMinimumThreshold)
+		local chance = number(hand.CritChance) / 100
+		local cold = number(hand.ColdHitAverage) * (1 - chance) + number(hand.ColdCritAverage) * chance
+		if threshold > 0 and cold > threshold then best = math.max(best, cold / threshold * math.max(number(hand.ChillEffectMod), 1)) end
+	end
+	if not rules or best <= 0 then return 0 end
+	return math.max(math.min(math.floor(best), number(output.ChillMax) > 0 and output.ChillMax or rules.max), rules.min)
+end
+
+M.silent = {
+	{ "^Enemies Chilled by your Hits increase damage taken by Chill Magnitude$", function(output)
+		if not playerHits() then return NOT.hits end
+		local chill = chillOf(output)
+		if chill <= 0 then return nothing("Your hits have too little Cold Damage to Chill this enemy.") end
+		return { mods = { onEnemy("DamageTaken", "INC", chill) }, why = ("your hits Chill by %d%%"):format(chill) }
+	end },
+	{ "^Gain ([%d%.]+)%% of Cold damage as Extra Fire damage per 1%% Chill Magnitude on enemy$", function(value, output)
+		if not playerHits() then return NOT.hits end
+		local chill = chillOf(output)
+		if chill <= 0 then return nothing("Your hits have too little Cold Damage to Chill this enemy.") end
+		return { mods = { mod("ColdDamageGainAsFire", "BASE", value * chill) }, why = ("your hits Chill by %d%%"):format(chill) }
+	end },
+	{ "^Projectiles deal ([%d%.]+)%% increased Damage with Hits for each time they have Pierced$", function(value)
+		return not mainSkillIs("Projectile") and nothing("Your main skill has no projectiles.") or { lines = { ("%g%% increased Damage with Hits"):format(value * 2) }, situation = "for the third enemy a projectile goes through", note = "Nothing of it against one that stands alone." }
+	end },
+	{ "^Projectiles have ([%d%.]+)%% increased Critical Hit chance for each time they have Pierced$", function(value)
+		return not mainSkillIs("Projectile") and nothing("Your main skill has no projectiles.") or { lines = { ("%g%% increased Critical Hit Chance"):format(value * 2) }, situation = "for the third enemy a projectile goes through", note = "Nothing of it against one that stands alone." }
+	end },
+	{ "^%+([%d%.]+) to Level of all Corrupted Spell Skill Gems$", function(value)
+		return not mainSkillIs("Spell") and NOT.spell or { lines = { ("+%d to Level of all Spell Skills"):format(value) }, situation = "if the gem of your Spell is Corrupted" }
+	end },
+	{ "^%+([%d%.]+) to Level of all Corrupted Skill Gems$", function(value) return { lines = { ("+%d to Level of all Skills"):format(value) }, situation = "if your gems are Corrupted" } end },
+	{ "^Take ([%d%.]+) Fire Damage when you Ignite an Enemy$", function(value, output)
+		local perSecond = hitsIn(output, 1) * math.min(number(output.IgniteChance), 100) / 100
+		if perSecond <= 0 then return nothing("You do not Ignite.") end
+		return { adds = { life = -value * (1 - number(output.FireResist) / 100) * perSecond }, why = ("a drawback: you Ignite %.1f times per second"):format(perSecond) }
+	end },
+	{ "^([%d%.]+) Physical Damage taken on Minion Death$", function(value)
+		return { text = ("A drawback: %s Damage each time, before your own protection. Dangerous when many minions die at once."):format(thousands(value)) }
+	end },
+	{ "^Every second, inflicts Critical Weakness on enemies in your Presence", function()
+		local more = 10 - tools.criticalWeakness()
+		return more <= 0 and nothing(ALREADY) or { mods = { onEnemy("SelfCritChance", "BASE", more) }, situation = "once an enemy has been near you for 10 seconds" }
+	end },
+	{ "^Enemies you Curse have %-([%d%.]+)%% to Chaos Resistance$", function(value)
+		return { mods = { onEnemy("ChaosResist", "BASE", -value) }, situation = "while the enemy is Cursed" }
+	end },
+	{ "^Soul Eater$", function() return { lines = { "10% increased Skill Speed" }, average = true, estimate = "10 Souls on average, of 50 at most, each for 1% increased Skill Speed" } end },
+	{ "^([%d%.]+)%% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds$", function(value)
+		return not mainSkillIs("Melee") and nothing("Your main skill is not a Melee Attack.") or { lines = { value .. "% increased Melee Damage" }, situation = "for 8 seconds after a hit with a Projectile Attack" }
+	end },
+	{ "^([%d%.]+)%% increased Melee Damage against Heavy Stunned enemies$", function(value)
+		return not mainSkillIs("Melee") and nothing("Your main skill is not a Melee Attack.") or { lines = { value .. "% increased Melee Damage" }, situation = "while the enemy is Heavy Stunned" }
+	end },
+	{ "^Hits against you have ([%d%.]+)%% reduced Critical Hit Chance while you are Chilled$", function(value)
+		return { mods = { onEnemy("CritChance", "INC", -value) }, situation = "while you are Chilled" }
+	end },
+}
+
+local silentWords = {
+	{ "^Skills from Corrupted Gems have [%d%.]+%% of Mana", "If your gem is Corrupted, you pay half of its cost with Life." },
+	{ "^Skills from Corrupted Gems have", "Corrupted Gems cost less while a Flask is in effect." },
+	{ "causes Electrocution buildup", "Enemies are Electrocuted sooner: they cannot act for a moment." },
+	{ "Contributes to Electrocution Buildup", "Enemies are Electrocuted sooner: they cannot act for a moment." },
+	{ "^Warcries Explode Corpses", "Only against groups: a Warcry also damages what stands next to corpses." },
+	{ "^Warcry Skills have", "Your Warcries reach further." },
+	{ "Magnitude of Abyssal Wasting", "Abyssal Wasting then takes away more of the enemy's Life Regeneration." },
+	{ "per duplicate Mage's Legacy", "The same Legacy twice is stronger. Choose the Legacies of your belt with \"Edit text\"." },
+	{ "^Everlasting Sacrifice", "Changes what Energy Shield does for you. The calculator does not go into it." },
+	{ "effect of Socketed Soul Cores", "Put Soul Cores in to see it: it makes them stronger." },
+	{ "effect of Socketed Augment Items", "Put Runes or Soul Cores in to see it: it makes them stronger." },
+	{ "effect of Socketed Runes", "Put Runes in to see it: it makes them stronger." },
+	{ "^Causes Enemies to Explode", "Only against groups: what dies damages what stands next to it." },
+	{ "Block chance against Projectiles", "You Block more arrows and bolts. These numbers only have Block against everything." },
+	{ "^Curse Enemies with Enfeeble on Block", "Enfeebled enemies deal less damage, if your skills do not Curse them already." },
+	{ "based on their Lowest Resistance", "Helps against enemies that resist one element less than the others." },
+	{ "Effect of Chill on you is reversed", "When you are Chilled you get faster and not slower." },
+	{ "damage to your Marked targets", "For Companions, against the one enemy you have Marked." },
+	{ "Perfect Timing window", "Skills with Perfect Timing are easier to hit." },
+	{ "increased Totem Life", "Totems last longer." },
+	{ "Totem Placement speed", "Totems stand sooner." },
+	{ "apply Recovery Instantly", "When it gets close, your Flask helps at once and not over seconds." },
+	{ "^Grants %d additional Skill Slot", "Room for one more skill." },
+	{ "^Storm Skills have", "One more Storm at a time than usual." },
+	{ "reduced Detonation Time", "Explosions come sooner." },
+	{ "fewer enemies to be Surrounded", "Effects for being Surrounded begin with fewer enemies around you." },
+	{ "^Maximum amount of Guard", "You can have more Guard if you have much Energy Shield." },
+	{ "^Cannot be Heavy Stunned while", "A hit no longer knocks you over while you Sprint." },
+	{ "^Can Attack as though using", "You can use Mace skills with empty hands." },
+	{ "^You count as on Full Mana while", "Makes the line about Full Mana hold most of the time." },
+	{ "^You have no Accuracy Penalty", "You hit far away as well as near." },
+	{ "Dodge Roll distance", "A drawback: the second roll in a row is shorter." },
+	{ "^Dazes on Hit", "Dazed enemies take 50% more Stun Buildup for 8 seconds." },
+	{ "^Arrows Pierce all targets after Forking", "More targets, not more damage to one of them." },
+	{ "^You can wield Two%-Handed", "A two-handed weapon and something in the other hand. Put both in to see it." },
+	{ "^Banner Skills have", "Only for Banners." },
+	{ "^Herald Skills deal", "Only for Heralds. Choose one as main skill to see it." },
+	{ "of your Poisons at the same time", "One more Poison at a time. It counts once you Poison." },
+	{ "Hazard Critical", "Only for skills that leave a Hazard." },
+	{ "to Unarmed Melee", "Only with empty hands." },
+	{ "can affect Hexproof", "Your Curses also work on the few enemies that are immune to them." },
+	{ "Contributes to Chill Magnitude", "Your hits slow the enemy more under that condition." },
+	{ "^Enemies have an Accuracy Penalty", "Enemies far away miss you more often." },
+	{ "^Curse Skills have", "You Curse faster." },
+	{ "^Curses have no Activation Delay", "Your Curses work at once." },
+	{ "Effect of your Mark Skills", "Your Marks are stronger. It counts once there is one in your build." },
+	{ "^Corrupted Blood cannot be inflicted", "You are immune to Corrupted Blood, which makes damage worse." },
+	{ "^Bear Skills Convert", "Only for skills of the Bear." },
+	{ "^Sword Skills Convert", "Only for Sword skills." },
+	{ "to Thorns Critical Hit Chance", "Your Thorns damage crits. Choose Thorns as main skill to see it." },
+	{ "^Right ring slot", "Only in the right ring slot, and only against groups." },
+	{ "Magnitude of Ignite inflicted with this weapon", "It counts once attacks with this weapon Ignite." },
+	{ "Stun Threshold$", "You are harder to Stun." },
+}
+
+-- "Per Rage", "per Power Charge": with the most of them the build can have, or with what follows from it. The third
+-- value says how to put it; with `sure` it is no situation but what the build does anyway.
+local MOST = {
+	RageEffect = { "Rage", function() return math.max(tools.most("MaximumRage"), 30) end },
+	Rage = { "Rage", function() return math.max(tools.most("MaximumRage"), 30) end },
+	PowerCharge = { "Power Charges", function(output) return number(output.PowerChargesMax) end },
+	FrenzyCharge = { "Frenzy Charges", function(output) return number(output.FrenzyChargesMax) end },
+	EnduranceCharge = { "Endurance Charges", function(output) return number(output.EnduranceChargesMax) end },
+	ManaSpentRecently = { "Mana", function(output) return number(output.ManaPerSecondCost) * 4 end, "your main skill costs %d Mana in 4 seconds", sure = true },
+	NonInstantSpellCastRecently = { "Spells", function() return 2 end, "with %d different Spells in turn" },
+	EnemyPresenceSeconds = { "seconds", function() return 20 end, "after %d seconds next to the enemy" },
+}
+function M.most(mods, output)
+	local out, known, count = { }, nil, 0
+	for _, one in ipairs(mods) do
+		local copy = copyTable(one)
+		tools.walk(copy, function(owner, index)
+			local tag = owner[index]
+			local entry = tag.type == "Multiplier" and MOST[tag.var or ""]
+			if entry and type(owner.value) == "number" then
+				count, known = entry[2](output), entry
+				local times = math.floor(count / (tag.div or 1))
+				owner.value = owner.value * math.min(times, tag.limit or times)
+				table.remove(owner, index)
+			end
+		end)
+		out[#out + 1] = copy
+	end
+	if not known or count < 1 then return nil end
+	local how = (known[3] or "with %d " .. known[1] .. ", the most you can have"):format(count)
+	return effects.resolve({ mods = out, why = how, situation = not known.sure and how or nil })
+end
+
+-- What a line asks for that is not there. Nothing if it has all it needs.
+local FULFILLED = { Effective = true, Combat = true, Buffed = true }
+local function spaced(name) return (tostring(name):gsub("(%l)(%u)", "%1 %2"):gsub("^Have ", "")) end
+local typeNames
+local function typeName(value)
+	if not typeNames then
+		typeNames = { }
+		for name, number_ in pairs(SkillType) do typeNames[number_] = typeNames[number_] or name end
+	end
+	return spaced(typeNames[value] or "other")
+end
+function M.waits(mods)
+	local env = build.calcsTab.mainEnv
+	if not env or not env.player then return nil end
+	local _, skill = tools.mainSkill()
+	local reason
+	for _, one in ipairs(mods) do
+		local missing
+		tools.walk(one, function(owner, index, onEnemy_)
+			local tag = owner[index]
+			local store = onEnemy_ and env.enemyDB or env.modDB
+			if (tag.type == "Condition" or tag.type == "ActorCondition") and tag.var and not tag.neg and not FULFILLED[tag.var] and not tag.var:find("{") then
+				if not store:GetCondition(tag.var) and not (skill and skill.skillCfg and skill.skillCfg.skillCond and skill.skillCfg.skillCond[tag.var]) then
+					missing = onEnemy_ and ("Counts only while the enemy is " .. spaced(tag.var) .. ", which it is not in these numbers.") or ("Counts only with \"" .. spaced(tag.var) .. "\", which is not the case in these numbers.")
+				end
+			elseif tag.type == "Multiplier" and tag.var and store:GetMultiplier(tag.var) == 0 then
+				missing = "Counts for each " .. spaced(tag.var) .. ", and these numbers have none."
+			elseif tag.type == "SkillType" and tag.skillType and not tag.neg and skill and skill.skillTypes and not skill.skillTypes[tag.skillType] then
+				missing = "Only for " .. typeName(tag.skillType) .. " skills, which your main skill is not."
+			end
+		end)
+		if not missing then return nil end
+		reason = reason or missing
+	end
+	return reason
+end
+
+-- A line the engine reads and that changes nothing: what it is worth after all, or words for it.
+function M.explain(line, mods, output, undead, item)
+	local made = find(M.silent, line, output, undead, item) or M.most(mods, output)
+	if made then return made end
+	for _, entry in ipairs(silentWords) do if line:find(entry[1]) then return { words = entry[2] } end end
+	local reason = M.waits(mods)
+	return reason and { waits = reason } or nil
+end
 
 -- Words for the rest: rules of the game that no number fits. The first one that matches counts, so what is
 -- special stands above what is general. The last value says that a line is only a part of another one.
@@ -705,18 +928,7 @@ for _, entry in ipairs({
 	effects.remarks[#effects.remarks + 1] = entry
 end
 
-function M.translate(line, output, undead, item)
-	for _, entry in ipairs(M.lines) do
-		local found = { line:match(entry[1]) }
-		if found[1] then
-			-- Patterns without a capture give what they matched.
-			if not entry[1]:gsub("%%.", ""):find("(", 1, true) then found = { } end
-			local count = #found
-			found[count + 1], found[count + 2], found[count + 3] = output, undead, item
-			return effects.resolve(entry[2](unpack(found, 1, count + 3)))
-		end
-	end
-end
+function M.translate(line, output, undead, item) return find(M.lines, line, output, undead, item) end
 
 -- Puts something on top of a result.
 local ADDS = { life = "LifeRegenRecovery", mana = "ManaRegenRecovery", shield = "EnergyShieldRegenRecovery", pool = "TotalEHP" }

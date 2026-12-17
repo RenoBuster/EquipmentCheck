@@ -497,9 +497,9 @@ end
 local function measure(calc, slot, text)
 	local item = made(text)
 	if not item.base then return nil, "unknown base" end
-	local sure, guess, open = uniques.measure(calc, slot, item)
+	local sure, guess, open, drawback = uniques.measure(calc, slot, item)
 	if not sure then return nil, "no result" end
-	return { sure = sure, guess = guess, open = open, unread = uniques.isUnique(item) and #open or unreadOf(item) }
+	return { sure = sure, guess = guess, open = open, drawback = drawback, unread = uniques.isUnique(item) and #open or unreadOf(item) }
 end
 
 local function missing(output, name) return (tonumber(output["Req" .. name]) or 0) - (tonumber(output[name]) or 0) end
@@ -548,6 +548,7 @@ api.register("plugin.check", function(params)
 			if left < 0 and left < (tonumber(base.sure.SpiritUnreserved) or 0) then row.spirit = math.ceil(-left) end
 			row.unread, row.oldUnread = after.unread, base.unread
 			row.open = #after.open > 0 and api.array(after.open) or nil
+			row.drawback = after.drawback or nil
 			row.oldOpen = #base.open > 0 and api.array(base.open) or nil
 		else
 			row.error = "item: " .. tostring(ok and problem or after)

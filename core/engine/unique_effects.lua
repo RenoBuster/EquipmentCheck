@@ -763,6 +763,7 @@ end
 
 -- For unique_estimates.lua.
 M.tools = {
+	mainSkill = mainSkill,
 	number = number, round = round, thousands = thousands, onEnemy = onEnemy, playerHits = playerHits, hitsIn = hitsIn, atLeastOnce = atLeastOnce,
 	mainSkillIs = mainSkillIs, enemyIs = enemyIs, enemyHas = resistanceOfEnemy, most = most, NO_HITS = NO_HITS, ALREADY = ALREADY,
 	output = function() return build.calcsTab.mainOutput end,
@@ -770,6 +771,7 @@ M.tools = {
 		local effect = mainSkill()
 		return effect and effect.name or ""
 	end,
+	walk = walk, criticalWeakness = criticalWeakness,
 	showsAverage = function()
 		local _, skill = mainSkill()
 		local set = skill and skill.activeEffect and skill.activeEffect.statSet
