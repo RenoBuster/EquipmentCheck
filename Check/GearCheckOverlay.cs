@@ -59,7 +59,7 @@ public partial class EquipmentCheckCore
 
         var inventory = ui.InventoryPanel.GetClientRect();
         var footer = PobFooter(Settings.Pob.Show ? _calculator?.State ?? PobCalculator.CoreState.Starting : null, _calculator?.Model, _check.Measured, _reader.ClientLanguage is null or "en");
-        DrawCheckPanel(_check, slotIds, new Vector2(Math.Max(CheckWidth + 50, inventory.X - 12), Math.Max(60, inventory.Y + 60)), footer);
+        DrawCheckPanel(_check, slotIds, new Vector2(Math.Max(CheckWidth + 50, inventory.X - 12), Math.Max(60, inventory.Y + 60)), footer, MeasuringProgress());
 
         // Over an empty slot there is no item and therefore no tooltip of the game the comparison could attach to
         if (slotIds.FirstOrDefault(p => p.State.Item == null && IsUnderMouse(p.Rect)) is { } emptySlot) DrawNoteBox("gear", () => ComparisonContent(emptySlot.State));

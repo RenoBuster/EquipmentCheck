@@ -96,7 +96,7 @@ public class CheckSettings
     [Menu("Show the gear check", "Compares everything you wear with what your build could use at your level and tells you where to start.")]
     public ToggleNode IsOpen { get; set; } = new(false);
 
-    [Menu("Suggest unique items", "Measures every unique you could wear on your character, in the background, and names those that beat your item. Takes one to three minutes after a change of gear, needs Path of Building.")]
+    [Menu("Suggest unique items", "Measures every unique you could wear on your character, in the background, and names those that beat your item. A bar in the gear check shows how far it is. Needs Path of Building.")]
     public ToggleNode Uniques { get; set; } = new(true);
 
     [Menu("Uniques never to suggest", "Names separated by commas. Some help nearly everybody but cost a fortune. Remove a name if you can afford it.")]

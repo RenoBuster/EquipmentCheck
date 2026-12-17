@@ -20,6 +20,7 @@ public class PobWeights
     /// <summary>The last finished measurement. Stays until the next one is complete.</summary>
     public GearWeights Weights { get; private set; } = GearWeights.Empty;
     public int Pending { get; private set; }
+    public int Total => _probes.Count;
 
     /// <summary>Call again and again. True: new weights have just been finished.</summary>
     /// <param name="fetch">Slot, new item, old item. Null while still calculating</param>

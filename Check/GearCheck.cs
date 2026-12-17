@@ -84,6 +84,16 @@ public partial class GearCheck
     /// <summary>How much of the reachable strength is already there. Gains of the slots work together, hence multiplied and not added.</summary>
     public double TotalMeasured => 1 / States.Where(s => s.Measured && !s.Keep).Aggregate(1.0, (a, s) => a * (1 + s.PointsFull / 100));
 
+    /// <summary>Sample items that have been measured, and all of them.</summary>
+    public (int Done, int Total) Parts
+    {
+        get
+        {
+            var all = States.Concat(States.Where(s => s.WornType != null).Select(s => s.WornType)).Where(s => s.Full != null && s.Simple != null).ToList();
+            return (all.Count(s => s.GainSimple != null) + all.Count(s => s.GainFull != null), all.Count * 2);
+        }
+    }
+
     /// <summary>Queries the sample items. Once all answers are in, the recommendations are reordered by measured gain.</summary>
     /// <param name="fetch">Slot, new item, old item. Null while still calculating</param>
     /// <param name="buildUniques">Uniques the build wants. They are never recommended for replacement</param>

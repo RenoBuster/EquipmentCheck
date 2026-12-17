@@ -54,7 +54,7 @@ Two habits keep the code testable:
 2. `PobOverlay.cs` hands it over once the same fingerprint was read twice. While gear is swapped a slot is empty for a moment.
 3. `PobCalculator.cs` (background) calls `plugin.load`. The Lua side builds a normal Path of Building build, evens out differences to the game with custom mods and picks the skill with the most damage.
 4. Items are asked for with `Fetch(slot, newText, oldText)`. It returns `null` until the answer is there and never blocks. Call it every frame, results are cached until the character changes.
-5. Points everywhere: damage % + 0.5 × survival % + 0.25 × minion toughness %.
+5. Points everywhere: damage % + 0.5 × survival % + 0.25 × minion survival %, of which at most 60 % count.
 
 ### What a mod is worth
 
@@ -87,7 +87,7 @@ Some lines are worse than unknown: the engine reads them and then waits for a va
 
 An open line can be a drawback ("-10% to all Elemental Resistances per Power Charge"). Such an item looks better than it is: `PobGain.Drawback`, it is never suggested.
 
-`PobUniques.cs` measures every unique the character could wear, slot by slot, after the mods and only while the gear check is switched on. `GearCheck.SuggestUniques` picks, `GearCheck.Measure` decides whether a worn unique stays (`Keep`). Who wears a unique usually has a reason: it only counts as weak if nothing speaks for it any more.
+`PobUniques.cs` measures every unique the character could wear, slot by slot, after the mods and only while the gear check is switched on. Results are collected five times a second in `CollectMeasurements`, apart from reading the character: the core must never wait for the plugin. Uniques whose attribute requirements are out of reach are not even listed. `GearCheck.SuggestUniques` picks, `GearCheck.Measure` decides whether a worn unique stays (`Keep`). Who wears a unique usually has a reason: it only counts as weak if nothing speaks for it any more.
 
 A new weapon may leave the sceptre in the other hand: slot `PobText.OtherHand`. Try that too when you compare weapons.
 

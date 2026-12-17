@@ -136,7 +136,7 @@ public static class PobText
 
         Part(g.Damage, L("damage", "Schaden"));
         Part(g.Survival, L("survival", "Überleben"));
-        Part(g.Minions, L("minion toughness", "Minion-Zähigkeit"));
+        Part(g.Minions, L("minion survival", "Minion-Überleben"));
         return parts.Count == 0 ? L("no difference", "kein Unterschied") : string.Join(", ", parts);
     }
 }

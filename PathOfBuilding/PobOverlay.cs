@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using ExileCore2.PoEMemory.MemoryObjects;
 using PluginShared;
+using static PluginShared.Texts;
 
 namespace EquipmentCheck;
 
@@ -17,6 +18,7 @@ public partial class EquipmentCheckCore
     private Dictionary<string, ItemData> _pobWorn = [];
     private readonly PobWeights _measuredMods = new();
     private readonly PobUniques _measuredUniques = new();
+    private readonly Stopwatch _uniqueClock = new();
     private PobCalculator _calculator;
     private ClipboardWatcher _clipboard;
     private string _pobFingerprint;
@@ -65,10 +67,32 @@ public partial class EquipmentCheckCore
         }
 
         _pobFingerprint = data.Fingerprint;
-        MeasureMods(worn);
-        MeasureUniques(worn);
         _pobDuration = _pobClock.Elapsed.TotalMilliseconds;
         if (_calculator.Model is { Skills.Count: > 0 } m) Settings.Pob.Skill.SetListValues([PobSettings.Automatic, .. m.Skills.Order()]);
+    }
+
+    private readonly Stopwatch _collectClock = Stopwatch.StartNew();
+
+    // Reading the character is expensive and happens rarely. Collecting results costs nothing, and the core must not wait for it
+    private void CollectMeasurements()
+    {
+        if (_collectClock.ElapsedMilliseconds < 200 || !PobEnabled || _character == null || _pobWorn.Count == 0) return;
+        _collectClock.Restart();
+        MeasureMods(_pobWorn);
+        MeasureUniques(_pobWorn);
+    }
+
+    /// <summary>What the core is busy with and how far it is, for the bar in the gear check. Null: nothing the player waits for.</summary>
+    private (string Text, float Share)? MeasuringProgress()
+    {
+        if (!PobEnabled || _reader.ClientLanguage is not (null or "en")) return null;
+        if (!_calculator.Ready) return (L("Rebuilding your character", "Dein Charakter wird nachgebaut"), 0.02f);
+        if (_check is { Measured: false } check && check.Parts is { Total: > 0 } parts) return (L($"Measuring your gear: {parts.Done} of {parts.Total}", $"Deine Ausrüstung wird gemessen: {parts.Done} von {parts.Total}"), (float)parts.Done / parts.Total);
+        if (_measuredMods.Pending > 0) return (L($"Measuring mods: {_measuredMods.Total - _measuredMods.Pending} of {_measuredMods.Total}", $"Mods werden gemessen: {_measuredMods.Total - _measuredMods.Pending} von {_measuredMods.Total}"), 1 - (float)_measuredMods.Pending / _measuredMods.Total);
+        if (!Settings.Check.Uniques || _measuredUniques.Progress is not { Total: > 0 } u) return null;
+        var left = _measuredUniques.Left is { } t ? t.TotalSeconds < 10 ? L(", almost done", ", gleich fertig") : t.TotalSeconds < 90 ? L($", about {Math.Ceiling(t.TotalSeconds / 10) * 10:0} s", $", noch etwa {Math.Ceiling(t.TotalSeconds / 10) * 10:0} s")
+            : L($", about {Math.Ceiling(t.TotalMinutes):0} min", $", noch etwa {Math.Ceiling(t.TotalMinutes):0} min") : "";
+        return (L($"Measuring uniques: {u.Done} of {u.Total}{left}", $"Uniques werden gemessen: {u.Done} von {u.Total}{left}"), (float)u.Done / u.Total);
     }
 
     // What every mod is worth to this character. Runs in the background, again only after something important has changed
@@ -87,9 +111,10 @@ public partial class EquipmentCheckCore
     {
         if (!Settings.Check.Uniques || !Settings.Check.IsOpen || !_calculator.UpToDate || _measuredMods.Pending > 0) return;
         var key = $"{Level / 3}|{_ownGems}|{_calculator.Model?.Skill}";
+        if (_measuredUniques.Progress.Total == 0) _uniqueClock.Restart();
         if (!_measuredUniques.Update((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old, later: true), _calculator.Uniques(), worn, _character.Name, key)) return;
         if (_check != null) SuggestUniques(_check);
-        if (_measuredUniques.Pending == 0) LogMessage("Path of Building: unique items measured on your character");
+        if (_measuredUniques.Pending == 0) LogMessage($"Path of Building: unique items measured on your character, {_uniqueClock.Elapsed.TotalSeconds:0} s");
     }
 
     private void StopPob()

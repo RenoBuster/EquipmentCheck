@@ -15,7 +15,7 @@ public record CheckSlot(SlotState State, RectangleF Rect, int Rank, bool Quick, 
 // Gear check: bars on the slots, overview next to them, comparison on hover. The reading is in GearCheckOverlay.cs
 public partial class EquipmentCheckCore
 {
-    private const float CheckWidth = 470;
+    private const float CheckWidth = 505;
     private static readonly Vector4 UniqueColour = Style.Rgb(0xe0935a); // like the names of uniques in the game, a little lighter
 
     private static Vector4 StateColour(SlotState s, bool measured) => measured && s.Measured ? s.Keep || s.PointsFull < 5 ? Style.Green : s.PointsFull < 20 ? Style.Gold : Style.Red : s.Unique || s.Uncertain ? Style.Ash : s.Share >= 0.6 ? Style.Green : s.Share >= 0.15 ? Style.Gold : Style.Red;
@@ -82,7 +82,7 @@ public partial class EquipmentCheckCore
     }
 
     /// <summary>Overview next to the inventory. The trade buttons in it open the same search as at the slot.</summary>
-    private void DrawCheckPanel(GearCheck check, List<CheckSlot> slotIds, Vector2 topRight, (string Text, Vector4 Colour) footer)
+    private void DrawCheckPanel(GearCheck check, List<CheckSlot> slotIds, Vector2 topRight, (string Text, Vector4 Colour) footer, (string Text, float Share)? progress = null)
     {
         const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings |
                                        ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav;
@@ -94,7 +94,7 @@ public partial class EquipmentCheckCore
         {
             if (!ImGui.Begin("##equipmentcheck_check", flags)) return;
             Style.InnerBorder();
-            Safely("Gear check panel", () => CheckContent(check, slotIds, footer));
+            Safely("Gear check panel", () => CheckContent(check, slotIds, footer, progress));
             var (p, g) = (ImGui.GetWindowPos(), ImGui.GetWindowSize());
             _panelPlace = new RectangleF(p.X, p.Y, g.X, g.Y);
         }
@@ -104,7 +104,7 @@ public partial class EquipmentCheckCore
         }
     }
 
-    private void CheckContent(GearCheck check, List<CheckSlot> slotIds, (string Text, Vector4 Colour) footer)
+    private void CheckContent(GearCheck check, List<CheckSlot> slotIds, (string Text, Vector4 Colour) footer, (string Text, float Share)? progress)
     {
         Style.Heading(L("Gear check", "Ausrüstungs-Check"), factor: 1.4f);
         ImGui.SameLine();
@@ -121,6 +121,13 @@ public partial class EquipmentCheckCore
         Style.Bar(CheckWidth - 110, 10, (float)total, Style.Brass);
         NoteBox.Text(check.Measured ? L("of your strength with very good gear", "deiner Stärke mit sehr guter Ausrüstung") : L("of what good gear for your level would give", "von dem, was gute Ausrüstung bringen würde"), NoteBox.Grey);
         ImGui.EndGroup();
+
+        if (progress is { } busy)
+        {
+            ImGui.Dummy(new Vector2(1, 2));
+            NoteBox.Text(busy.Text, NoteBox.Gold);
+            Style.Bar(CheckWidth, 6, Math.Clamp(busy.Share, 0.01f, 1), Style.Gold);
+        }
 
         ListOf(check, slotIds.Where(p => p.Rank > 0 && p.Quick).ToList(), L("Quick wins", "Schnell verbessert"), L("Ordinary mods are enough here", "Hier reichen gewöhnliche Mods"), true);
         ListOf(check, slotIds.Where(p => p.Rank > 0 && !p.Quick).ToList(), L("Biggest gains", "Größter Gewinn"), L("Needs better or rarer mods, worth saving for", "Braucht bessere oder seltenere Mods, Sparen lohnt"), false);
@@ -236,15 +243,15 @@ public partial class EquipmentCheckCore
                                                                     (u.Gain.Open.Count > 0 ? L(", plus effects without a number", ", dazu Effekte ohne Zahl") : "");
 
     /// <summary>The two changes that matter most, losses included: "+30% damage, -12% survival".</summary>
-    private static string GainShort(PobGain g) => string.Join(", ", new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minions", "Minions")) }
-        .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).Select(x => $"{(x.Value > 0 ? "+" : "-")}{Math.Min(999, Math.Abs(x.Value)):0}% {x.Name}"));
+    private static string GainShort(PobGain g) => string.Join(", ", new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minion survival", "Minion-Überleben")) }
+        .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => $"{(x.Value > 0 ? "+" : "-")}{Math.Min(999, Math.Abs(x.Value)):0}% {x.Name}"));
 
     /// <summary>The two most important changes: "+12% damage, +9% survival".</summary>
     private static string GainShort(SlotState s, bool simple)
     {
         var (g, speed) = simple || s.PointsSimple > s.GainFull.Points + s.SpeedFull ? (s.GainSimple, s.SpeedSimple) : (s.GainFull, s.SpeedFull);
-        var parts = new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minions", "Minions")) }
-            .Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value * x.Weight).Take(2).Select(x => $"+{Math.Min(999, x.Value):0}% {x.Name}").ToList();
+        var parts = new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minion survival", "Minion-Überleben")) }
+            .Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => $"+{Math.Min(999, x.Value):0}% {x.Name}").ToList();
         if (speed >= 2 && parts.Count < 2) parts.Add(L("speed", "Tempo"));
         return parts.Count == 0 ? L("a little", "etwas") : string.Join(", ", parts);
     }

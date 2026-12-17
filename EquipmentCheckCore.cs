@@ -63,6 +63,8 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
             return;
         }
 
+        Safely("Collect measurements", CollectMeasurements);
+
         // If reading takes longer, it happens less often
         if (_readClock.IsRunning && _readClock.ElapsedMilliseconds < Math.Clamp(_readDuration * 40, 1000, 10000)) return;
         _readClock.Restart();

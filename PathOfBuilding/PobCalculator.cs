@@ -29,8 +29,11 @@ public record PobGain(double Damage, double Survival, double Minions, bool Unwea
     /// <summary>For advice: with or without the estimates, whichever speaks less for the new item.</summary>
     public PobGain Careful => Estimated is { } e && e.Points < Points ? this with { Damage = e.Damage, Survival = e.Survival, Minions = e.Minions } : this;
 
-    /// <summary>The same formula as everywhere in the plugin: damage in full, survival half, toughness of minions a quarter.</summary>
-    public double Points => Damage + 0.5 * Survival + 0.25 * Minions;
+    /// <summary>
+    /// The same formula as everywhere in the plugin: damage in full, survival half, survival of minions a quarter. Minions that live
+    /// twice as long are nice but no reason to give up damage, so more than 60 % does not count.
+    /// </summary>
+    public double Points => Damage + 0.5 * Survival + 0.25 * Math.Min(Minions, 60);
 }
 
 /// <summary>The character as Path of Building rebuilt it.</summary>

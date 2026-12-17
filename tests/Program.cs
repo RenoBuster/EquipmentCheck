@@ -146,6 +146,7 @@ await Group("rating", () =>
     Test("uniques: estimates never help a suggestion, but may stop it", Suggested(WithGains(0, 0), ("maybe", new PobGain(2, 0, 0) { Estimated = new(50, 0, 0) }), ("doubt", new PobGain(50, 0, 0) { Estimated = new(2, 0, 0) })).Count == 0);
     var crown = new ItemData("Helmet", "Guarded Helm", "Test Crown", 1, ["+10 to maximum Life"]);
     bool Replaced(GearCheck check) => check.Quick.Concat(check.Big).Any(s => s.SlotId == "Helm1");
+    Test("uniques: damage comes before minions that live twice as long", Suggested(WithGains(0, 0), ("tough minions", new(9, 0, 147)), ("damage", new(33, 0, 26))).SequenceEqual(["damage", "tough minions"]));
     Test("a worn unique stays while something speaks for it", !Replaced(WithGains(2, 40, crown)) && !Replaced(WithGains(20, 40, crown, new PobGain(0, 0, 0, OldUnread: 1))) && !Replaced(WithGains(20, 40, crown, new PobGain(0, 0, 0) { MissingSpirit = 30 })));
     Test("a worn unique goes if even an ordinary item is better", Replaced(WithGains(20, 40, crown)));
     Test("nothing is suggested instead of a unique with effects no number contains", Suggested(WithGains(0, 0, crown, new PobGain(0, 0, 0, OldUnread: 1)), ("strong", new(90, 0, 0))).Count == 0 && Suggested(WithGains(0, 0, crown), ("strong", new(90, 0, 0))).Count == 1);
@@ -353,7 +354,14 @@ await Group("core", async () =>
     Test("every unique is measured", await Until(() => { uniques.Update((slot, fresh, old) => core.Fetch(slot, fresh, old, later: true), core.Uniques(), worn, "sample", "a"); return uniques.Pending == 0; }, 300), $"{uniqueClock.Elapsed.TotalSeconds:0} s");
     check.SuggestUniques(uniques.For, new HashSet<string>());
     Console.WriteLine("       " + string.Join(" | ", check.Uniques.Select(u => $"{u.Item.Name} ({u.SlotId}{(u.OtherHand ? ", sceptre in the other hand" : "")}): {PobText.Short(u.Gain)}")));
-    Test("another helmet only measures the helmet again", !uniques.Update((_, _, _) => null, core.Uniques(), new Dictionary<string, ItemData>(worn) { ["Helm1"] = Item("Helmet", "Guarded Helm", "+1 to maximum Life") }, "sample", "a") && uniques.Pending == 1 && uniques.For("Helm1").Count == 0 && uniques.For("Belt1").Count > 0);
+    Test("nothing is left to show on the bar", uniques.Progress.Total == 0);
+    var otherHelmet = new Dictionary<string, ItemData>(worn) { ["Helm1"] = Item("Helmet", "Guarded Helm", "+1 to maximum Life") };
+    Test("another helmet only measures the helmet again", !uniques.Update((_, _, _) => null, core.Uniques(), otherHelmet, "sample", "a") && uniques.Pending == 1 && uniques.For("Helm1").Count == 0 && uniques.For("Belt1").Count > 0);
+    var answers = 0;
+    uniques.Update((_, _, _) => ++answers <= 5 ? new PobGain(1, 0, 0) : null, core.Uniques(), otherHelmet, "sample", "a");
+    var (before, asked) = (uniques.Progress, 0);
+    uniques.Update((_, _, _) => { asked++; return null; }, [.. core.Uniques()], new Dictionary<string, ItemData>(otherHelmet), "sample", "a");
+    Test("what is measured stays when the character is rebuilt meanwhile", uniques.Progress == before && before.Done < before.Total && asked == before.Total - before.Done, $"{before.Done} of {before.Total}, {asked} asked again");
 
     var clock = Stopwatch.StartNew();
     var mods = new PobWeights();
