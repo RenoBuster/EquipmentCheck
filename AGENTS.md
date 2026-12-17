@@ -35,7 +35,7 @@ GearReader.cs               game -> ItemData, resistances, defences, Spirit
 Rating/                     what a mod is worth for this character (no game access)
 Check/                      the gear check: states of all slots, panel, comparison
 Trade/                      search links for the trade site, trade-mods.json
-PathOfBuilding/             process, queue, text format, copied items
+PathOfBuilding/             process, queue, text format, copied items, values of mods and uniques
 Overlays/                   inventory, vendors, stalls, rewards, corpse window
 Shared/                     same files as in the Build Guide plugin
 core/                       our part of the calculation core (Lua) and the source of luahost.exe
@@ -73,6 +73,22 @@ Guides are written by people and often thin, vague or for another build. `GearLo
 
 The old item is always put in the same way as the new one before comparing. Replacing alone changes some values, and that error once made up 56 %.
 
+### Unique items
+
+Path of Building leaves many lines of uniques out: it does not know the wording, or the line waits for a situation. Three files fill the gap: `unique_effects.lua` (what follows from the build), `unique_estimates.lua` (what also depends on the fight) and `unique_pools.lua` (luck). `game_uniques.lua` holds uniques the release does not have yet. These and everything else in `core/engine/` except `api/plugin.lua`, `api/plugin_uniques.lua` and `api/init.lua` are copies from [POB2Web](https://github.com/RenoBuster/POB2Web): change them there and copy them over.
+
+`plugin_uniques.lua` puts all lines of an item in at once, two to three calculations per unique. Both sides of a comparison are treated the same way. The answer has three parts, and they are never mixed:
+
+- `damage`, `pool`, `minions`: Path of Building plus what is certain.
+- `guess`: plus the estimates. Advice uses `PobGain.Careful`, whichever of the two speaks less for the new item.
+- `open`: lines that are in no number. Show them, never guess.
+
+Some lines are worse than unknown: the engine reads them and then waits for a value in its Config tab ("Enemies Chilled by your Hits increase damage taken by Chill Magnitude"). They look as if they were counted. `SILENT` in `plugin_uniques.lua` fills in what follows from the build. To find more of them, take one line away at a time on many builds and list those that never change any number.
+
+`PobUniques.cs` measures every unique the character could wear, slot by slot, after the mods and only while the gear check is switched on. `GearCheck.SuggestUniques` picks, `GearCheck.Measure` decides whether a worn unique stays (`Keep`). Who wears a unique usually has a reason: it only counts as weak if nothing speaks for it any more.
+
+A new weapon may leave the sceptre in the other hand: slot `PobText.OtherHand`. Try that too when you compare weapons.
+
 Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{...}}`. See the head of `core/engine/api/plugin.lua`.
 
 ## Recipes
@@ -85,7 +101,7 @@ Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{.
 
 **Support a new window.** Find the element in the ExileCore2 API, read at most every 300 to 500 ms with a `Stopwatch`, check `IsOpen(element)`, then rate with `RateGear` and draw.
 
-**Change the lists in the gear check.** Thresholds are in `GearCheck.Measure`, the sample items in `SampleItem`.
+**Change the lists in the gear check.** Thresholds are in `GearCheck.Measure`, the sample items in `SampleItem`, what makes a unique worth a word in `IsWorthwhile`.
 
 **Change the trade search.** `TradeSearch.ForSlot`. A weighted search costs 54 + 4 per mod, the site allows 200. Open a link by hand before you trust a change.
 
@@ -97,6 +113,7 @@ Protocol: one JSON object per line, `{"id":1,"method":"plugin.check","params":{.
 - `ImGui.Text` treats `%` as a format character. Always `TextUnformatted`, or `NoteBox.Text`.
 - All plugins share one ImGui context. Window names need a prefix of their own (`NoteBox.Prefix`, `##equipmentcheck_...`).
 - ImGui puts the window clicked last on top. `NoteBox.Box` uses the tooltip layer, so it is always above buttons and panels. The game's own tooltip can never be covered from below: `Style` leaves its area out (`Style.GameTooltip`), windows must not be drawn there.
+- Spectre and beast gems do not say which monster they summon, and without it their damage is missing. `GearReader.Monsters` takes it from the monsters that are there. If none was seen yet, the gear check says so.
 - A guide may be for another class. Never take facts about the character from it (class, ascendancy, weapon sets) without checking them against the game.
 - `Begin`/`End` and `Push`/`Pop` must stay paired when an exception is thrown: `try/finally` or the `using` helpers in `Style`.
 - The game is read in `Tick` and `Render` only. Background threads get finished data.

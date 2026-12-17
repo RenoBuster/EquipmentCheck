@@ -257,11 +257,12 @@ public static class TradeSearch
             .Select(x => (x.Element, Gain: (int)Math.Min(w.Gap(x.Element), x.Value - has[x.Element]))).Where(x => x.Gain > 0).ToDictionary(x => x.Element, x => x.Gain);
     }
 
-    public static TradeLink ForUnique(string name, TradeOptions o, bool wearableOnly)
+    /// <param name="baseType">Null: look it up</param>
+    public static TradeLink ForUnique(string name, TradeOptions o, bool wearableOnly, string baseType = null)
     {
         var query = BaseQuery(null, "unique", o);
         query["name"] = name;
-        if (TradeMods.BaseOf(name) is { } baseType) query["type"] = baseType;
+        if ((baseType ?? TradeMods.BaseOf(name)) is { } type) query["type"] = type;
         if (wearableOnly) ((JObject)query["filters"])["req_filters"] = new JObject { ["filters"] = new JObject { ["lvl"] = new JObject { ["max"] = o.Level } } };
         query["stats"] = new JArray(Group("and", null, []));
         return Done(new TradeLink { Title = name }, query, o);

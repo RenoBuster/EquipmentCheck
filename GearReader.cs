@@ -97,11 +97,17 @@ public partial class GearReader(GameController gc, Action<string, Exception> err
         if (item.TryGetComponent<AttributeRequirements>(out var a)) data = data with { Str = Plausible(a.strength), Dex = Plausible(a.dexterity), Int = Plausible(a.intelligence) };
         return data with
         {
-            Runes = jewellery ? [] : Runes(item, mods, itemClass), Quality = item.TryGetComponent<Quality>(out var q) ? Math.Clamp(q.ItemQuality, 0, 50) : 0,
+            SocketsFilled = SocketsFilled(item), Runes = jewellery ? [] : Runes(item, mods, itemClass), Quality = item.TryGetComponent<Quality>(out var q) ? Math.Clamp(q.ItemQuality, 0, 50) : 0,
             Implicits = mods.Identified ? ModTexts(ListOf(() => mods.ImplicitMods)).SelectMany(x => x.Split('\n')).Select(x => x.Trim()).Where(x => lines.Contains(x)).Distinct().Concat(GrantedSkillLines(mods)).ToList() : []
         };
 
         static int Plausible(int x) => x is > 0 and < 10000 ? x : 0;
+    }
+
+    private static int SocketsFilled(Entity item)
+    {
+        try { return item.TryGetComponent<Sockets>(out var s) ? Math.Clamp((s.SocketedItems ?? []).Count(x => x?.ItemEntity is { Address: not 0 }), 0, 6) : 0; }
+        catch (Exception) { return 0; }
     }
 
     /// <summary>What socketed runes add: from the enchantments of the item or, if there are none, from the names of the runes in the sockets.</summary>
@@ -203,6 +209,7 @@ public partial class GearReader(GameController gc, Action<string, Exception> err
         DiagnoseCharacter(sb, build, c);
         Attempt("Diagnostics resistances", () => sb.AppendLine("Resistances: " + RawResistances()));
         Attempt("Diagnostics defences", () => sb.AppendLine("Defences: " + RawDefences()));
+        Attempt("Diagnostics minions", () => sb.AppendLine("Summoned: " + string.Join(", ", Summons().GroupBy(x => x).Select(g => $"{g.Count()} x {g.Key.Path} by '{g.Key.Skill}' ({g.Key.Kind ?? "not bound"})"))));
         Attempt("Diagnostics gear", () =>
         {
             foreach (var h in Game.IngameState.ServerData.PlayerInventories.Where(x => x?.TypeId == InventoryNameE.MainInventory1))

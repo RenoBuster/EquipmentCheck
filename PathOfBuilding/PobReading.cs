@@ -15,6 +15,10 @@ public partial class GearReader
 {
     public record PobData(JObject Data, string Fingerprint, string Gems);
 
+    // Kind ("spectre", "beast") to the monsters last seen. They stay known while they are dead or the player is in town
+    private readonly Dictionary<string, List<string>> _summoned = [];
+    private string _summonedFor;
+
     /// <summary>Null if something important is unreadable right now. Then the last state stays valid.</summary>
     /// <param name="skill">Wanted main skill, null: the one with the most damage</param>
     public PobData ReadForPob(BuildFile build, EquippedCharacter c, Dictionary<string, ItemData> worn, string skill)
@@ -32,6 +36,7 @@ public partial class GearReader
             ["ascendancy"] = string.IsNullOrEmpty(build?.Ascendancy) ? null : build.Ascendancy,
             ["weaponSet"] = worn.ContainsKey("Weapon1") || !worn.ContainsKey("Weapon2") ? 1 : 2,
             ["gems"] = gems,
+            ["monsters"] = Monsters(gems),
             ["items"] = new JArray(worn.Where(x => x.Value != null && PobText.SlotNames.ContainsKey(x.Key)).OrderBy(x => x.Key, StringComparer.Ordinal)
                 .Select(x => new JObject { ["slot"] = PobText.SlotNames[x.Key], ["text"] = PobText.From(x.Value) })),
             ["jewels"] = PobJewels(),
@@ -81,6 +86,32 @@ public partial class GearReader
 
         return list;
     }
+
+    /// <summary>Which monsters the player bound to Spectre and beast gems. The gem does not tell, only the monsters that are there.</summary>
+    private JObject Monsters(JArray gems)
+    {
+        var name = Game.Player?.TryGetComponent<Player>(out var p) == true ? p.PlayerName : null;
+        if (name != _summonedFor) _summoned.Clear();
+        _summonedFor = name;
+        if (!gems.Any(g => KindOfSummon((string)g["id"]) != null)) return [];
+        foreach (var g in Summons().Where(x => x.Kind != null).GroupBy(x => x.Kind))
+            _summoned[g.Key] = g.Select(x => x.Path).Distinct().Order(StringComparer.Ordinal).ToList();
+        return new JObject(_summoned.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => new JProperty(x.Key, new JArray(x.Value))));
+    }
+
+    private IEnumerable<(string Skill, string Kind, string Path)> Summons()
+    {
+        if (Game.Player?.TryGetComponent<Actor>(out var actor) != true) yield break;
+        foreach (var skill in ListOf(() => actor.ActorSkills))
+        {
+            var skillName = $"{skill?.InternalName} {skill?.Name}";
+            foreach (var one in ListOf(() => skill?.DeployedObjects))
+                if (one?.Entity is { Address: not 0, Path: { Length: > 0 } path }) yield return (skillName.Trim(), KindOfSummon(skillName), path.Split('@')[0]);
+        }
+    }
+
+    private static string KindOfSummon(string name) => name == null ? null : name.Contains("spectre", StringComparison.OrdinalIgnoreCase) ? "spectre"
+        : name.Contains("beast", StringComparison.OrdinalIgnoreCase) || name.Contains("companion", StringComparison.OrdinalIgnoreCase) ? "beast" : null;
 
     private static JObject PobGem(Entity item) => new()
     {

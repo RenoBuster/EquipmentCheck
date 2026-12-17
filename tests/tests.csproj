@@ -27,6 +27,7 @@
     <Compile Include="../PathOfBuilding/PobCalculator.cs" Link="PathOfBuilding/PobCalculator.cs" />
     <Compile Include="../PathOfBuilding/PobText.cs" Link="PathOfBuilding/PobText.cs" />
     <Compile Include="../PathOfBuilding/PobWeights.cs" Link="PathOfBuilding/PobWeights.cs" />
+    <Compile Include="../PathOfBuilding/PobUniques.cs" Link="PathOfBuilding/PobUniques.cs" />
     <Compile Include="../Overlays/PlayerStall.cs" Link="Overlays/PlayerStall.cs" />
     <EmbeddedResource Include="../Shared/gem-tiers.json" LogicalName="gem-tiers.json" />
     <EmbeddedResource Include="../Trade/trade-mods.json" LogicalName="trade-mods.json" />

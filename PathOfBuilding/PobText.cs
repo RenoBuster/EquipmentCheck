@@ -16,6 +16,33 @@ public static class PobText
         ["BodyArmour1"] = "Body Armour", ["Ring1"] = "Ring 1", ["Ring2"] = "Ring 2", ["Gloves1"] = "Gloves", ["Belt1"] = "Belt", ["Boots1"] = "Boots"
     };
 
+    /// <summary>The weapon slot, with the worn sceptre moved to the other hand. Only for questions to the calculation core.</summary>
+    public const string OtherHand = "Weapon1+Sceptre", OtherHandPob = "Weapon 1 + Sceptre";
+
+    /// <summary>
+    /// "+14 to Spirit per Socket filled" with three runes is "+42 to Spirit". Path of Building counts them by the names of the runes,
+    /// which the item text does not have, and would add nothing.
+    /// </summary>
+    public static string Sockets(string line, int filled)
+    {
+        const string end = " per Socket filled";
+        if (!line.EndsWith(end, StringComparison.OrdinalIgnoreCase)) return line;
+        // Not the numbers in tags such as {variant:3} or {range:0.5}
+        return System.Text.RegularExpressions.Regex.Replace(line[..^end.Length], @"\{[^}]*\}|\d+", m => m.Value[0] == '{' ? m.Value : (int.Parse(m.Value) * filled).ToString());
+    }
+
+    /// <summary>The same item text with runes added, as if it were equipped like the worn one.</summary>
+    public static string WithRunes(string text, IReadOnlyCollection<string> runes)
+    {
+        // Two sockets are what any piece of armour can have
+        var lines = text.Split('\n').Select(z => Sockets(z, Math.Max(2, runes?.Count ?? 0))).ToList();
+        var i = lines.FindIndex(z => z.StartsWith("Implicits: ", StringComparison.Ordinal));
+        if (runes is not { Count: > 0 } || i < 0 || !int.TryParse(lines[i]["Implicits: ".Length..], out var count)) return string.Join("\n", lines);
+        lines[i] = $"Implicits: {count + runes.Count}";
+        lines.InsertRange(i + 1, runes.Select(r => "{enchant}{rune}" + GearLogic.Clean(r)));
+        return string.Join("\n", lines);
+    }
+
     /// <param name="runes">Instead of the item's own runes, e.g. those of the worn item</param>
     /// <param name="quality">Instead of the item's own quality</param>
     public static string From(ItemData i, List<string> runes = null, int? quality = null)
@@ -23,7 +50,7 @@ public static class PobText
         if (i == null) return null;
         runes ??= i.Runes;
         var flat = i.Implicits.Select(GearLogic.Clean).ToList();
-        var rest = i.Mods.Select(GearLogic.Clean).ToList();
+        var rest = i.Mods.Select(GearLogic.Clean).Select(z => Sockets(z, Math.Max(i.SocketsFilled, i.Runes.Count))).ToList();
         foreach (var f in flat) rest.Remove(f);
         var lines = new List<string> { string.IsNullOrEmpty(i.UniqueName) ? "Rarity: RARE" : "Rarity: UNIQUE", string.IsNullOrEmpty(i.UniqueName) ? "Item" : i.UniqueName, i.Name, "Item Level: 80", $"Quality: {quality ?? i.Quality}" };
         lines.Add($"Implicits: {runes.Count + flat.Count}");

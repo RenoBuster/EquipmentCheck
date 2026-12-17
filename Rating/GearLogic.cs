@@ -31,6 +31,9 @@ public record ItemData(string ItemClass, string Name, string UniqueName, int Req
     /// <summary>What socketed runes change on the base values. Separate from the mods: they are gone after a swap, and an ideal item has none either.</summary>
     public List<string> Runes { get; init; } = [];
 
+    /// <summary>Sockets with a rune or something else in them. Some uniques give more for each.</summary>
+    public int SocketsFilled { get; init; }
+
     /// <summary>Fixed mods of the base, also contained in <see cref="Mods"/>.</summary>
     public List<string> Implicits { get; init; } = [];
 

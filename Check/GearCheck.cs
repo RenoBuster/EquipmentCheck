@@ -25,7 +25,7 @@ public class SlotState
     /// <summary>Points an easily obtained item would have: ordinary mods, medium rolls.</summary>
     public double Easy;
 
-    /// <summary>Uniques live off special mods that no table knows. They are not rated, only the unique of the build counts as goal reached.</summary>
+    /// <summary>Uniques live off special mods that no table knows. Only the measurement can rate them.</summary>
     public bool Unique => !string.IsNullOrEmpty(Item?.UniqueName);
     /// <summary>Mods that do not exist on normal items. From two on, the item is probably better than the number says.</summary>
     public int SpecialMods;
@@ -46,6 +46,10 @@ public class SlotState
     public bool Measured => GainFull is { Error: null } && GainSimple is { Error: null };
     public double PointsFull => GainFull == null ? 0 : Math.Max(0, Math.Max(GainFull.Points + SpeedFull, PointsSimple));
     public double PointsSimple => GainSimple == null ? 0 : Math.Max(0, GainSimple.Points + SpeedSimple);
+    /// <summary>A worn unique that stays: a swap would break something, or it has effects no number contains, or only a very good item would beat it.</summary>
+    public bool Keep;
+    /// <summary>Uniques that are worth more here than the worn item, best first.</summary>
+    public List<UniqueGain> Uniques = [];
     /// <summary>If Path of Building does not understand mods on your own item, the item is better than measured.</summary>
     public bool OldUnclear => GainFull is { OldUnread: > 0 };
     /// <summary>What is missing most, most important first.</summary>
@@ -65,6 +69,8 @@ public partial class GearCheck
     public List<SlotState> Quick = [];
     /// <summary>Largest possible gain, but needs a rarer mod.</summary>
     public List<SlotState> Big = [];
+    /// <summary>The best uniques over all slots, one per slot.</summary>
+    public List<UniqueGain> Uniques = [];
 
     private IEnumerable<SlotState> RatedSlots => States.Where(s => !s.Unique);
     public double TotalIdeal => RatedSlots.Sum(s => s.Ideal);
@@ -76,7 +82,7 @@ public partial class GearCheck
     public bool Measured { get; private set; }
 
     /// <summary>How much of the reachable strength is already there. Gains of the slots work together, hence multiplied and not added.</summary>
-    public double TotalMeasured => 1 / States.Where(s => s.Measured).Aggregate(1.0, (a, s) => a * (1 + s.PointsFull / 100));
+    public double TotalMeasured => 1 / States.Where(s => s.Measured && !s.Keep).Aggregate(1.0, (a, s) => a * (1 + s.PointsFull / 100));
 
     /// <summary>Queries the sample items. Once all answers are in, the recommendations are reordered by measured gain.</summary>
     /// <param name="fetch">Slot, new item, old item. Null while still calculating</param>
@@ -88,20 +94,47 @@ public partial class GearCheck
         foreach (var s in States.Concat(States.Where(s => s.WornType != null).Select(s => s.WornType)).Where(s => s.Full != null && s.Simple != null))
         {
             var old = PobText.From(s.Item);
-            s.GainSimple ??= fetch(s.SlotId, PobText.From(s.Simple), old);
-            s.GainFull ??= fetch(s.SlotId, PobText.From(s.Full), old);
+            s.GainSimple ??= fetch(s.SlotId, PobText.From(s.Simple), old)?.Careful;
+            s.GainFull ??= fetch(s.SlotId, PobText.From(s.Full), old)?.Careful;
             finished &= s.GainSimple != null && s.GainFull != null;
         }
 
         if (!finished) return false;
         Measured = true;
         States = States.Select(s => s.WornType is { Measured: true } w && (!s.Measured || w.PointsFull > s.PointsFull) ? w : s).ToList();
-        // An item with mods Path of Building does not understand, or a unique, must be clearly worse before we suggest replacing it
-        double Threshold(SlotState s, double normal) => s.Unique || s.OldUnclear ? normal * 2.5 : normal;
-        var pending = States.Where(s => s.Measured && !(s.Unique && buildUniques.Contains(s.Item.UniqueName))).ToList();
+        // Who wears a unique usually knows why. It only counts as weak if nothing speaks for it any more
+        foreach (var s in States.Where(s => s.Measured && s.Unique))
+            s.Keep = buildUniques.Contains(s.Item.UniqueName) || s.OldUnclear || s.GainFull.Unwearable || s.GainFull.MissingSpirit > 0 || s.PointsFull < Threshold(s, 5) || s.PointsSimple < 3;
+        var pending = States.Where(s => s.Measured && !s.Keep).ToList();
         Quick = pending.Where(s => !s.Unique && s.PointsSimple >= Threshold(s, 3)).OrderByDescending(s => s.PointsSimple).Take(3).ToList();
         Big = pending.Except(Quick).Where(s => s.PointsFull >= Threshold(s, 5)).OrderByDescending(s => s.PointsFull).Take(3).ToList();
         return true;
+    }
+
+    /// <summary>An item with mods Path of Building does not understand, or a unique, must be clearly worse before we suggest replacing it.</summary>
+    private static double Threshold(SlotState s, double normal) => s.Unique || s.OldUnclear ? normal * 2.5 : normal;
+
+    /// <summary>Picks the uniques worth a look. Only after <see cref="Measure"/>: they have to hold their own against ordinary items.</summary>
+    /// <param name="of">All measured uniques of a slot</param>
+    public void SuggestUniques(Func<string, IReadOnlyList<UniqueGain>> of, ISet<string> buildUniques)
+    {
+        if (!Measured) return;
+        var worn = States.Select(s => s.Item?.UniqueName).Where(n => !string.IsNullOrEmpty(n)).ToHashSet();
+        foreach (var s in States.Where(s => s.Measured))
+            // Builds are made around a unique with effects no number contains. Nothing can be said against it, so nothing is suggested instead
+            s.Uniques = s.Unique && (s.OldUnclear || buildUniques.Contains(s.Item.UniqueName)) ? [] : of(s.SlotId).Where(u => !worn.Contains(u.Item.Name) && IsWorthwhile(u, s)).Take(3).ToList();
+        Uniques = States.Where(s => s.Uniques.Count > 0).Select(s => s.Uniques[0]).OrderByDescending(u => u.Points).DistinctBy(u => u.Item.Name).Take(3).ToList();
+    }
+
+    /// <summary>
+    /// Better than the worn item, better than an ordinary rare and about as good as a very good one, without breaking anything.
+    /// Tougher minions alone are no reason, and neither is one half at the price of the other.
+    /// </summary>
+    private static bool IsWorthwhile(UniqueGain u, SlotState s)
+    {
+        var g = u.Gain.Careful;
+        return g.MissingSpirit == 0 && g.MissingAttribute <= 10 && g.Survival >= -35 && g.Damage >= -15 && g.Damage + 0.5 * g.Survival >= 3
+               && g.Points >= Threshold(s, 5) && g.Points >= s.PointsSimple + 2 && g.Points >= s.PointsFull * 0.8;
     }
 
     public static GearCheck Evaluate(List<SlotWish> slots, IReadOnlyDictionary<string, ItemData> worn, Func<string, string> classOfBase, GearWeights weights, BuildProfile profile, TradeOptions o)
@@ -199,7 +232,7 @@ public partial class GearCheck
             foreach (var x in side.OrderByDescending(x => x.Points).Take(!side.Key && s.GoalItem != null ? 1 : perSide))
                 mods.Add(x.Mod.Line(Math.Max(1, GearLogic.KindOf(x.Mod.Words) == ModKind.SkillLevel ? quality < 1 ? 1 : x.Typical : Math.Round(x.Typical * quality))));
         // Spirit that auras depend on must also come with the new item
-        if (s.ItemClass != "Sceptre" && TradeSearch.SpiritNeeded(s.Item, o) is > 0 and var spirit && !mods.Any(m => GearLogic.Words(m).SetEquals(["spirit"]))) mods.Add($"+{spirit} to Spirit");
+        if (s.ItemClass != "Sceptre" && k.Mods.Any(m => GearLogic.KindOf(m.Words) == ModKind.Spirit) && TradeSearch.SpiritNeeded(s.Item, o) is > 0 and var spirit && !mods.Any(m => GearLogic.Words(m).SetEquals(["spirit"]))) mods.Add($"+{spirit} to Spirit");
         var same = s.Item != null && baseType == s.Item.Name;
         return new ItemData(s.ItemClass, baseType, "", 0, [.. same ? s.Item.Implicits : [], .. mods])
             { Implicits = same ? s.Item.Implicits : [], Runes = s.Unique ? [] : s.Item?.Runes ?? [], Quality = !PobText.HasQuality(s.ItemClass) ? 0 : quality < 1 ? s.Item?.Quality ?? 0 : Math.Max(20, s.Item?.Quality ?? 0) };

@@ -24,6 +24,7 @@ Findings from December 2026, league Conquerors of Wraeclast. "Confirmed" means s
 | Empty skill slots appear as `SkillGemUnusable`, the unarmed attack as `SkillGemPlayerDefault...` | confirmed |
 | `Life.SpiritPerWeaponSet` can be empty. `GameStat.SpiritReserved` + `SpiritUnreserved` give the same | confirmed |
 | `Player.Stats` only lists values other than 0 | confirmed |
+| Which monster a Spectre or beast gem summons is not in the gem. `Actor.ActorSkills[].DeployedObjects[].Entity.Path` shows the monsters that are there, the name of the skill tells the kind | not confirmed |
 | The chosen attribute of "+5 to any attribute" passives and the weapon set of a passive are not readable | confirmed |
 
 ## Windows

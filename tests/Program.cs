@@ -124,6 +124,32 @@ await Group("rating", () =>
     var states = GearCheck.Evaluate(noWishes, worn, _ => null, GearWeights.Empty, profile, options).States;
     Test("nobody lacks mods that normal items cannot have", states.First(s => s.SlotId == "Belt1").Missing.All(m => !m.Text.Contains("Minion Skills")), string.Join(", ", states.First(s => s.SlotId == "Belt1").Missing.Select(m => m.Text)));
     Test("a missing minion level on the amulet is still named", states.First(s => s.SlotId == "Amulet1").Missing.Any(m => m.Text.Contains("Minion Skills")));
+
+    // Which uniques are worth a word: measured gains against an ordinary and a very good rare
+    GearCheck WithGains(double simple, double full, ItemData helmet = null, PobGain against = null)
+    {
+        var check = GearCheck.Evaluate(noWishes, helmet == null ? worn : new Dictionary<string, ItemData>(worn) { ["Helm1"] = helmet }, _ => null, GearWeights.Empty, profile, options);
+        check.Measure((slot, text, _) => check.States.First(s => s.SlotId == slot) is var s && text == PobText.From(s.Full) ? (against ?? new PobGain(0, 0, 0)) with { Damage = full } : new PobGain(simple, 0, 0), new HashSet<string>());
+        return check;
+    }
+
+    List<string> Suggested(GearCheck check, params (string Name, PobGain Gain)[] uniques)
+    {
+        check.SuggestUniques(slot => slot == "Helm1" ? uniques.Select(u => new UniqueGain(new UniqueItem(u.Name, "X", 1, "", ["Helm1"]), "Helm1", false, u.Gain)).OrderByDescending(u => u.Points).ToList() : [], new HashSet<string>());
+        return check.States.First(s => s.SlotId == "Helm1").Uniques.Select(u => u.Item.Name).ToList();
+    }
+
+    Test("uniques: the best ones first, weak ones not at all", Suggested(WithGains(4, 10), ("weak", new(3, 0, 0)), ("good", new(12, 0, 0)), ("best", new(20, -10, 0))).SequenceEqual(["best", "good"]));
+    Test("uniques: not if an ordinary item does the same", Suggested(WithGains(12, 13), ("same", new(12, 0, 0))).Count == 0);
+    Test("uniques: not if a good item does far more", Suggested(WithGains(4, 40), ("small", new(12, 0, 0))).Count == 0);
+    Test("uniques: not if something breaks", Suggested(WithGains(0, 0), ("spirit", new PobGain(30, 0, 0) { MissingSpirit = 20 }), ("attributes", new PobGain(30, 0, 0, true) { MissingAttribute = 40 }), ("fragile", new(60, -50, 0)), ("harmless", new(-40, 300, 0)), ("minions only", new(0, 0, 300))).Count == 0);
+    Test("uniques: estimates never help a suggestion, but may stop it", Suggested(WithGains(0, 0), ("maybe", new PobGain(2, 0, 0) { Estimated = new(50, 0, 0) }), ("doubt", new PobGain(50, 0, 0) { Estimated = new(2, 0, 0) })).Count == 0);
+    var crown = new ItemData("Helmet", "Guarded Helm", "Test Crown", 1, ["+10 to maximum Life"]);
+    bool Replaced(GearCheck check) => check.Quick.Concat(check.Big).Any(s => s.SlotId == "Helm1");
+    Test("a worn unique stays while something speaks for it", !Replaced(WithGains(2, 40, crown)) && !Replaced(WithGains(20, 40, crown, new PobGain(0, 0, 0, OldUnread: 1))) && !Replaced(WithGains(20, 40, crown, new PobGain(0, 0, 0) { MissingSpirit = 30 })));
+    Test("a worn unique goes if even an ordinary item is better", Replaced(WithGains(20, 40, crown)));
+    Test("nothing is suggested instead of a unique with effects no number contains", Suggested(WithGains(0, 0, crown, new PobGain(0, 0, 0, OldUnread: 1)), ("strong", new(90, 0, 0))).Count == 0 && Suggested(WithGains(0, 0, crown), ("strong", new(90, 0, 0))).Count == 1);
+    Test("a worn unique is never suggested", Suggested(WithGains(0, 0, crown), ("Test Crown", new(90, 0, 0))).Count == 0);
     Test("rune table", TradeMods.FromRune("Greater Iron Rune", "Two Hand Mace").Single() == "18% increased Physical Damage" && !TradeMods.FromRune("Greater Iron Rune", "Wand").Any());
     return Task.CompletedTask;
 });
@@ -165,6 +191,9 @@ await Group("text", () =>
 {
     Test("item in Path of Building notation", PobText.From(worn["Ring1"]) == "Rarity: RARE\nItem\nTopaz Ring\nItem Level: 80\nQuality: 0\nImplicits: 1\n+25% to Lightning Resistance\n+20 to maximum Mana");
     var copied = PobText.Recognise("Item Class: Rings\r\nRarity: Rare\r\nGrim Loop\r\nSapphire Ring\r\n--------\r\nItem Level: 75\r\n--------\r\n+28% to Cold Resistance (implicit)\r\n--------\r\n+40 to maximum Life\r\n");
+    Test("runes are added to a unique", PobText.WithRunes("Rarity: UNIQUE\nA\nB\nImplicits: 1\nx\ny", ["+5 to [Strength|Strength]"]) == "Rarity: UNIQUE\nA\nB\nImplicits: 2\n{enchant}{rune}+5 to Strength\nx\ny");
+    Test("what counts per filled socket", PobText.From(Item("Body Armour", "Grand Regalia", "+14 to [Spirit|Spirit] per Socket filled", "+5 to Strength") with { SocketsFilled = 3 }).EndsWith("+42 to Spirit\n+5 to Strength")
+        && PobText.WithRunes("Implicits: 0\n{variant:3}{range:0.5}+(10-14) to Spirit per Socket filled", null) == "Implicits: 0\n{variant:3}{range:0.5}+(20-28) to Spirit");
     Test("copied item recognised", copied is { ItemClass: "Ring", Name: "Grim Loop, Sapphire Ring" });
     Test("other texts are ignored", PobText.Recognise("Hello") == null && PobText.Recognise(null) == null && PobText.Recognise("Item Class: Waystones\nRarity: Rare\nX") == null);
     Test("copied item found again in a stall", PlayerStall.IsSame(copied, Item("Ring", "Sapphire Ring", "+28% to [Resistances|Cold Resistance]", "+40 to maximum Life")));
@@ -263,6 +292,66 @@ await Group("core", async () =>
         await Until(() => other.Model != null);
         Test("class and weapon sets of a foreign guide change nothing", other.Model is { ItemClass: "Witch", Notes.Count: 0 } m && Math.Abs(m.Damage - core.Model.Damage) < 1, $"{other.Model?.ItemClass}, {other.Model?.Damage:0} against {core.Model.Damage:0}");
     }
+
+    // Uniques: their effects count even if Path of Building leaves them out
+    Test("list of uniques", await Until(() => core.Uniques() != null) && core.Uniques().Count > 100 && core.Uniques().All(u => u.Level <= 27 && u.SlotIds.Count > 0), $"{core.Uniques()?.Count}");
+    Test("a weapon can go with the sceptre in the other hand", core.Uniques().Any(u => u.SlotIds.Contains(PobText.OtherHand)));
+    async Task<PobGain> Gain(string slot, string text, string old)
+    {
+        PobGain g = null;
+        await Until(() => (g = core.Fetch(slot, text, old, true)) != null);
+        return g;
+    }
+
+    // Read by Path of Building, but only used with values from its Config tab: on a build with Cold damage this line is a third of it
+    var chills = (JObject)sample.DeepClone();
+    chills["gems"] = new JArray(new JObject { ["id"] = "Metadata/Items/Gems/SkillGemIceShot", ["level"] = 9, ["quality"] = 0, ["supports"] = new JArray() });
+    chills["items"] = new JArray(new JObject { ["slot"] = "Weapon 1", ["text"] = "Rarity: RARE\nItem\nShortbow\nItem Level: 80\nQuality: 0\nImplicits: 0\nAdds 4000 to 6000 Cold Damage" });
+    using (var archer = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m)))
+    {
+        archer.Character(chills, "archer", "gems3");
+        await Until(() => archer.Model != null);
+        string Quiver(string line) => "Rarity: UNIQUE\nTest\nBroadhead Quiver\nItem Level: 80\nQuality: 0\nImplicits: 0\n+5 to maximum Life" + line;
+        PobGain chill = null;
+        await Until(() => (chill = archer.Fetch("Offhand1", Quiver("\nEnemies Chilled by your Hits increase damage taken by Chill Magnitude"), Quiver(""), true)) != null);
+        Test("enemies chilled by your hits take more damage", chill is { Error: null, Damage: > 25 and < 51 }, $"{archer.Model?.Skill}, {PobText.Short(chill)}");
+    }
+
+    string Amulet(string line) => "Rarity: UNIQUE\nTest\nAzure Amulet\nItem Level: 80\nQuality: 0\nImplicits: 0\n" + line;
+    var none = await Gain("Amulet1", Amulet("+1 to Strength"), amulet);
+    var lives = await Gain("Amulet1", Amulet("50% chance to Avoid Death from Hits"), amulet);
+    Test("an effect Path of Building does not know counts, within reason", lives is { Error: null, Open.Count: 0 } && lives.Survival > none.Survival + 30 && lives.Survival < none.Survival + 110, $"{none.Survival:0.0} without, {lives.Survival:0.0} with it");
+    var luck = await Gain("Amulet1", Amulet("This line exists nowhere"), amulet);
+    Test("what has no number is named", luck.Open.SequenceEqual(["This line exists nowhere"]) && luck.Unread == 1, string.Join("; ", luck.Open));
+    var backwards = await Gain("Amulet1", amulet, Amulet("This line exists nowhere"));
+    Test("the same for the worn item", backwards.OldOpen.Count == 1 && backwards.OldUnread == 1);
+    var mace = core.Uniques().First(u => u.SlotIds.Contains(PobText.OtherHand));
+    var (instead, beside) = (await Gain("Weapon1", mace.Text, PobText.From(worn["Weapon1"])), await Gain(PobText.OtherHand, mace.Text, PobText.From(worn["Weapon1"])));
+    Test("the sceptre in the other hand keeps its Spirit", instead.Error == null && beside.Error == null && beside.Damage > instead.Damage, $"{mace.Name}: {PobText.Short(instead)} alone, {PobText.Short(beside)} with the sceptre");
+    Test("afterwards the character is the same as before", (await Gain("Amulet1", better + "\n", amulet)).Damage is var again && Math.Abs(again - gain.Damage) < 100 && Math.Abs((await Gain("Ring1", PobText.From(worn["Ring1"]), PobText.From(worn["Ring1"]))).Points) < 0.01, $"{again:0.0}");
+
+    // Spectres: the gem does not say which monster it is
+    var raised = (JObject)sample.DeepClone();
+    ((JArray)raised["gems"]).Add(new JObject { ["id"] = "Metadata/Items/Gems/SkillGemSummonSpectre", ["level"] = 8, ["quality"] = 0, ["supports"] = new JArray() });
+    using (var unseen = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m)))
+    {
+        unseen.Character(raised, "unseen", "gems");
+        await Until(() => unseen.Model != null);
+        var without = unseen.Model?.Damage;
+        Test("spectres that were not seen are reported", unseen.Model?.UnknownSummons == "spectre");
+        raised = (JObject)raised.DeepClone();
+        raised["monsters"] = new JObject { ["spectre"] = new JArray("Metadata/Monsters/VaalMonsters/Living/VaalGuardMortarLiving@27") };
+        unseen.Character(raised, "seen", "gems2");
+        await Until(() => unseen.UpToDate);
+        Test("spectres count once their monster is known", unseen.Model is { UnknownSummons: null } m && m.Damage > without * 1.1, $"{without:0} damage, then {unseen.Model?.Damage:0}");
+    }
+
+    var uniqueClock = Stopwatch.StartNew();
+    var uniques = new PobUniques();
+    Test("every unique is measured", await Until(() => { uniques.Update((slot, fresh, old) => core.Fetch(slot, fresh, old, later: true), core.Uniques(), worn, "sample", "a"); return uniques.Pending == 0; }, 300), $"{uniqueClock.Elapsed.TotalSeconds:0} s");
+    check.SuggestUniques(uniques.For, new HashSet<string>());
+    Console.WriteLine("       " + string.Join(" | ", check.Uniques.Select(u => $"{u.Item.Name} ({u.SlotId}{(u.OtherHand ? ", sceptre in the other hand" : "")}): {PobText.Short(u.Gain)}")));
+    Test("another helmet only measures the helmet again", !uniques.Update((_, _, _) => null, core.Uniques(), new Dictionary<string, ItemData>(worn) { ["Helm1"] = Item("Helmet", "Guarded Helm", "+1 to maximum Life") }, "sample", "a") && uniques.Pending == 1 && uniques.For("Helm1").Count == 0 && uniques.For("Belt1").Count > 0);
 
     var clock = Stopwatch.StartNew();
     var mods = new PobWeights();

@@ -10,7 +10,7 @@ It rebuilds your character in the calculation core of [Path of Building](https:/
 
 | Where | What you see |
 |---|---|
-| Inventory | **Gear check**: what an ordinary and a very good item would bring on every slot. Quick wins first, then the big steps worth saving for. |
+| Inventory | **Gear check**: what an ordinary and a very good item would bring on every slot. Quick wins first, then the big steps worth saving for, then the uniques worth a look. |
 | Any item under the mouse | Damage and survival compared with the item you wear, as it is and with your runes and quality |
 | Your gear slots | **Trade** buttons that open a finished search on the official trade site: weighted for your build, closing your resistance gaps, within a budget for your level |
 | Player stalls | Only the item you travelled there for is highlighted, with what it would bring you |
@@ -25,6 +25,8 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 **Your item and the goal.** Hover a worn item while the gear check is open: what a better one would bring and which mods are missing.
 
 <img src="docs/goal.png" width="750" alt="Comparison of a worn amulet with the goal">
+
+**Unique items.** Every unique you could wear is measured on your character, with effects that Path of Building itself leaves out. The gear check names the ones that beat your item, a weapon also with your sceptre moved to the other hand. A unique you wear is only called weak if nothing speaks for it any more, and what no number contains is listed by name.
 
 **Find it on the trade site.** One click opens the finished search. The hint shows what it looks for and why: mods by their value for your character, resistances you are short of, your level and a budget.
 
@@ -67,6 +69,8 @@ On the trade site click **Sum** in the results to see the strongest item first. 
 - The measurements need an **English game client**. With other languages you get estimates.
 - The core runs as its own process `luahost.exe` with low priority and about 500 MB of memory. It stops after ten minutes without work. Its source is in [core/host](core/host).
 - Measuring all mods takes 2 to 5 seconds, for minion builds up to a minute. It is repeated after about three levels or when you change gems or weapon. Until then estimates apply.
+- Uniques come after the mods and take one to three minutes, slot by slot, while the gear check is switched on. After that only slots with a new item are measured again. Mageblood and Headhunter help nearly everybody and are left out, you can change that list in the settings.
+- Spectres and tamed beasts only count once the plugin has seen them. Summon them, the gear check tells you if they are missing.
 - If it measures the wrong skill, choose another one under **Skill to measure**.
 - You need to be logged in on the trade site, weighted searches are not available to guests.
 - ExileCore2 reads the memory of the game. That is against the terms of the publisher. Use it at your own risk.
@@ -83,6 +87,8 @@ Tested with publicly shared builds. Each recommendation was checked against the 
 | Share of the possible gain the recommendations reach, early mappers | 98 % |
 | The same for finished endgame builds | 78 % |
 | 79 real trade offers, same verdict as the original build | 94 % |
+| 138 uniques worn in the 61 builds that are called weak | 7, without their effects it was 39 |
+| Worn uniques that no other unique beats on the same character | 68 of 138 |
 
 How much does the quality of the guide matter? The same 14 characters, each with different guides. 100 % is the best advice any of them led to.
 
@@ -95,7 +101,7 @@ How much does the quality of the guide matter? The same 14 characters, each with
 | Copy of finished endgame gear | 95 to 97 % |
 | Stat priority list for another class | 98 % |
 
-Known limits: movement speed cannot be valued by Path of Building and counts extra. The plugin cannot read which spectre you raised or which passives belong to which weapon set. Conditions such as "enemy is frozen" are not assumed.
+Known limits: movement speed cannot be valued by Path of Building and counts extra. The plugin cannot read which passives belong to which weapon set. Conditions such as "enemy is frozen" are not assumed, unless they follow from your build like the chill of your own hits. Skills that a unique triggers by itself are not in the numbers, but named.
 
 ## Change it
 

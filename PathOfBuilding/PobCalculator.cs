@@ -15,6 +15,18 @@ namespace EquipmentCheck;
 /// <param name="OldUnread">The same for the worn item</param>
 public record PobGain(double Damage, double Survival, double Minions, bool Unwearable = false, int Unread = 0, string Error = null, int OldUnread = 0)
 {
+    /// <summary>With effects of uniques that depend on the fight (an enemy hits you every 2 seconds and so on). Null: there are none.</summary>
+    public PobGain Estimated { get; init; }
+    /// <summary>Lines of a unique that no number contains: luck, situations, rules.</summary>
+    public IReadOnlyList<string> Open { get; init; } = [];
+    public IReadOnlyList<string> OldOpen { get; init; } = [];
+    /// <summary>Spirit and attributes that would be missing for what the character uses now.</summary>
+    public int MissingSpirit { get; init; }
+    public int MissingAttribute { get; init; }
+
+    /// <summary>For advice: with or without the estimates, whichever speaks less for the new item.</summary>
+    public PobGain Careful => Estimated is { } e && e.Points < Points ? this with { Damage = e.Damage, Survival = e.Survival, Minions = e.Minions } : this;
+
     /// <summary>The same formula as everywhere in the plugin: damage in full, survival half, toughness of minions a quarter.</summary>
     public double Points => Damage + 0.5 * Survival + 0.25 * Minions;
 }
@@ -23,9 +35,16 @@ public record PobGain(double Damage, double Survival, double Minions, bool Unwea
 /// <param name="Comparison">Value in the game and value in the rebuilt character before the difference was evened out</param>
 public record PobModel(string ItemClass, string Skill, List<string> Skills, string Stat, double Damage, double Survival, List<(string Name, double Game, double Pob)> Comparison, List<string> Notes, string Xml)
 {
+    /// <summary>"spectre" or "beast": there is a gem for it, but which monster it summons has not been seen. Its damage is missing then.</summary>
+    public string UnknownSummons { get; init; }
+
     /// <summary>How well the rebuilt character matches, measured by life and energy shield. Attributes do not count: which ones the player chose in the tree is not readable.</summary>
     public double MatchQuality => Comparison.Where(a => a.Name is "life" or "es" && Math.Max(a.Game, a.Pob) > 100).Select(a => Math.Min(a.Game, a.Pob) / Math.Max(a.Game, a.Pob)).DefaultIfEmpty(1).Average();
 }
+
+/// <summary>A unique the character could wear, with average rolls.</summary>
+/// <param name="SlotIds">Slots of the game, or <see cref="PobText.OtherHand"/></param>
+public record UniqueItem(string Name, string Base, int Level, string Text, List<string> SlotIds);
 
 /// <summary>
 /// Keeps the rebuilt character up to date and measures items against it. Everything runs in the background: asking costs nothing,
@@ -53,6 +72,8 @@ public sealed class PobCalculator : IDisposable
     private readonly Queue<DateTime> _crashes = new();
     private Task _work;
     private volatile PobModel _model;
+    private volatile List<UniqueItem> _uniques;
+    private volatile bool _uniquesWanted;
 
     /// <param name="workFolder">Where the core may put the copy it runs from</param>
     public PobCalculator(string folder, Action<string> message, string workFolder = null)
@@ -71,6 +92,19 @@ public sealed class PobCalculator : IDisposable
     public bool UpToDate { get { lock (_lock) return Ready && _wanted.Fingerprint != null && _wanted.Fingerprint == _lastFingerprint; } }
     /// <summary>Changes with every rebuild. Whoever shows results knows from it when they are outdated.</summary>
     public int Version { get; private set; }
+
+    /// <summary>All uniques this character could wear. Null until the list is there; asking for it once is enough.</summary>
+    public IReadOnlyList<UniqueItem> Uniques()
+    {
+        if (_uniques is { } known) return known;
+        if (!_uniquesWanted)
+        {
+            _uniquesWanted = true;
+            _wake.Release();
+        }
+
+        return null;
+    }
 
     /// <summary>The current character. Same fingerprint means: nothing important has changed.</summary>
     /// <param name="gems">Fingerprint of the gems only: as long as it stays the same, the strongest skill need not be searched again</param>
@@ -96,7 +130,9 @@ public sealed class PobCalculator : IDisposable
     /// <param name="later">Calculate only when nothing else is waiting</param>
     public PobGain Fetch(string slotId, string text, string old, bool urgent = false, bool later = false)
     {
-        if (string.IsNullOrEmpty(text) || !PobText.SlotNames.TryGetValue(slotId, out var pob)) return null;
+        if (string.IsNullOrEmpty(text)) return null;
+        if (!PobText.SlotNames.TryGetValue(slotId, out var pob)) pob = slotId == PobText.OtherHand ? PobText.OtherHandPob : null;
+        if (pob == null) return null;
         var job = new Job(pob, text, old);
         lock (_lock)
         {
@@ -164,7 +200,7 @@ public sealed class PobCalculator : IDisposable
                 // Small bites, so an item under the mouse does not wait long
                 else now = _waiting.TryTake(3) is { Count: > 0 } next ? next : _later.TryTake(3);
 
-                if (now.Count == 0)
+                if (now.Count == 0 && !(_uniquesWanted && _uniques == null))
                 {
                     State = CoreState.Ready;
                     return false;
@@ -172,12 +208,13 @@ public sealed class PobCalculator : IDisposable
 
                 _inProgress.UnionWith(now);
             }
-            else if (_model != null && _loaded.Fingerprint == null && wish.Fingerprint == _lastFingerprint && _urgent.Count == 0 && _waiting.Empty && _later.Empty) return false; // asleep, nobody asks
+            else if (_model != null && _loaded.Fingerprint == null && wish.Fingerprint == _lastFingerprint && _urgent.Count == 0 && _waiting.Empty && _later.Empty && !(_uniquesWanted && _uniques == null)) return false; // asleep, nobody asks
         }
 
         if (now.Count == 0)
         {
-            await Load(wish).ConfigureAwait(false);
+            if (wish.Fingerprint == _loaded.Fingerprint && _core.Running) await ListUniques().ConfigureAwait(false);
+            else await Load(wish).ConfigureAwait(false);
             return true;
         }
 
@@ -199,14 +236,42 @@ public sealed class PobCalculator : IDisposable
             _inProgress.Clear();
             if (_wanted.Fingerprint != wish.Fingerprint) return true; // outdated in the meantime
             foreach (var r in answer["rows"] ?? new JArray())
-                _results[now[(int)r["key"]]] = (string)r["error"] is { } error ? new PobGain(0, 0, 0, Error: error)
-                    : new PobGain(Number(r["damage"]), Number(r["pool"]), Number(r["minions"]), (bool?)r["unusable"] ?? false, (int?)r["unread"] ?? 0, null, (int?)r["oldUnread"] ?? 0);
+                _results[now[(int)r["key"]]] = Gain(r);
             // Without an answer do not ask again endlessly
             foreach (var a in now) _results.TryAdd(a, new PobGain(0, 0, 0, Error: "no answer"));
             if (_results.Count > 3000) _results.Clear();
         }
 
         return true;
+    }
+
+    private static PobGain Gain(JToken r)
+    {
+        if ((string)r["error"] is { } error) return new PobGain(0, 0, 0, Error: error);
+        List<string> Lines(string name) => (r[name] as JArray ?? []).Select(z => (string)z).ToList();
+        return new PobGain(Number(r["damage"]), Number(r["pool"]), Number(r["minions"]), (bool?)r["unusable"] ?? false, (int?)r["unread"] ?? 0, null, (int?)r["oldUnread"] ?? 0)
+        {
+            Estimated = r["guess"] is JObject g ? new PobGain(Number(g["damage"]), Number(g["pool"]), Number(g["minions"])) : null,
+            Open = Lines("open"), OldOpen = Lines("oldOpen"), MissingSpirit = (int)Number(r["spirit"]), MissingAttribute = (int)Number(r["short"])
+        };
+    }
+
+    private async Task ListUniques()
+    {
+        JToken answer;
+        try { answer = await _core.Call("plugin.uniques", new JObject(), TimeSpan.FromSeconds(60), _shutdown.Token).ConfigureAwait(false); }
+        catch (InvalidOperationException ex)
+        {
+            // An older core in the config folder does not know the question. Everything else still works
+            _message($"Path of Building cannot list unique items: {ex.Message}");
+            _uniques = [];
+            return;
+        }
+
+        var slotIds = PobText.SlotNames.ToDictionary(x => x.Value, x => x.Key);
+        slotIds[PobText.OtherHandPob] = PobText.OtherHand;
+        _uniques = (answer["list"] ?? new JArray()).Select(u => new UniqueItem((string)u["name"], (string)u["base"], (int)Number(u["level"]), (string)u["text"],
+            (u["slots"] ?? new JArray()).Select(s => slotIds.GetValueOrDefault((string)s)).Where(s => s != null).ToList())).ToList();
     }
 
     private async Task Load((JObject Data, string Fingerprint, string Gems) wish)
@@ -220,12 +285,17 @@ public sealed class PobCalculator : IDisposable
         var r = await _core.Call("plugin.load", data, TimeSpan.FromSeconds(120), _shutdown.Token).ConfigureAwait(false);
         var skills = r["skills"]?.Select(s => (string)s["name"]).Distinct().ToList() ?? _model?.Skills ?? [];
         var model = new PobModel($"{(string)r["ascendancy"] switch { null or "None" => (string)r["class"], var a => a }}", (string)r["skill"], skills, (string)r["stat"], Number(r["damage"]), Number(r["pool"]),
-            (r["compare"] ?? new JArray()).Select(c => ((string)c["name"], Number(c["game"]), Number(c["pob"]))).ToList(), (r["notes"] ?? new JArray()).Select(n => (string)n).ToList(), (string)r["xml"]);
+            (r["compare"] ?? new JArray()).Select(c => ((string)c["name"], Number(c["game"]), Number(c["pob"]))).ToList(), (r["notes"] ?? new JArray()).Select(n => (string)n).ToList(), (string)r["xml"]) { UnknownSummons = (string)r["unknownSummons"] };
         if (r["choice"] is JObject choice) _mainSkill = (wish.Gems, choice);
         var fresh = _lastFingerprint != wish.Fingerprint;
         lock (_lock)
         {
-            if (fresh) _results.Clear();
+            if (fresh)
+            {
+                _results.Clear();
+                _uniques = null; // level and weapons decide what can be worn
+            }
+
             _loaded = wish;
             _lastFingerprint = wish.Fingerprint;
         }

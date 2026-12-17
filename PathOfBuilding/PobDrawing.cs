@@ -63,8 +63,22 @@ public partial class EquipmentCheckCore
         if (a.LikeOld is { Error: null } w && Math.Abs(w.Points - g.Points) >= 1)
             NoteBox.Note(L("with your runes and quality: ", "mit deinen Runen und deiner Qualität: ") + PobText.Short(w), width, GainColour(w.Points));
         if (g.Unwearable) NoteBox.Note(L("Your attributes would no longer be enough for all your gear and gems.", "Deine Attribute würden nicht mehr für alle Teile und Gems reichen."), width, NoteBox.Red);
-        if (g.Unread > 0) NoteBox.Note(g.Unread == 1 ? L("One mod is unknown to it, the item may be better.", "Einen Mod kennt es nicht, das Teil kann besser sein.") : L($"{g.Unread} mods are unknown to it, the item may be better.", $"{g.Unread} Mods kennt es nicht, das Teil kann besser sein."), width, NoteBox.Grey);
-        if (g.OldUnread > 0) NoteBox.Note(L("Your own item has mods it does not know, yours may be better.", "Dein eigenes Teil hat Mods, die es nicht kennt. Deins kann besser sein."), width, NoteBox.Grey);
+        // Effects that depend on the fight: how often you are hit, how many enemies die
+        if (g.Estimated is { } e && Math.Abs(e.Points - g.Points) >= 1) NoteBox.Note(L("with what depends on the fight, about: ", "mit dem, was vom Kampf abhängt, etwa: ") + PobText.Short(e), width, GainColour(e.Points));
+        if (g.MissingSpirit > 0) NoteBox.Note(L($"{g.MissingSpirit} Spirit would be missing for what you use now.", $"Dir würden {g.MissingSpirit} Spirit für das fehlen, was du jetzt nutzt."), width, NoteBox.Red);
+        OpenLines(g.Open, width);
+        if (g.Unread > 0 && g.Open.Count == 0) NoteBox.Note(g.Unread == 1 ? L("One mod is unknown to it, the item may be better.", "Einen Mod kennt es nicht, das Teil kann besser sein.") : L($"{g.Unread} mods are unknown to it, the item may be better.", $"{g.Unread} Mods kennt es nicht, das Teil kann besser sein."), width, NoteBox.Grey);
+        if (g.OldOpen.Count > 0) NoteBox.Note(L("Your own unique has effects without a number, it may be better.", "Dein eigenes Unique hat Effekte ohne Zahl, es kann besser sein."), width, NoteBox.Grey);
+        else if (g.OldUnread > 0) NoteBox.Note(L("Your own item has mods it does not know, yours may be better.", "Dein eigenes Teil hat Mods, die es nicht kennt. Deins kann besser sein."), width, NoteBox.Grey);
+    }
+
+    /// <summary>What a unique does that no number contains.</summary>
+    private static void OpenLines(IReadOnlyList<string> lines, float width)
+    {
+        if (lines.Count == 0) return;
+        NoteBox.Text(L("Not in these numbers:", "Nicht in diesen Zahlen:"), NoteBox.Grey);
+        foreach (var z in lines.Take(3)) NoteBox.Note("  " + z, width, NoteBox.Gold);
+        if (lines.Count > 3) NoteBox.Text(L($"  and {lines.Count - 3} more", $"  und {lines.Count - 3} weitere"), NoteBox.Grey);
     }
 
     /// <summary>The item you came for in a player's stall: strong frame and, if known, what it brings.</summary>
@@ -92,6 +106,9 @@ public partial class EquipmentCheckCore
         if (state == PobCalculator.CoreState.Error) return (L("Estimate. Path of Building failed, see the log.", "Schätzung. Path of Building hatte einen Fehler, siehe Log."), NoteBox.Red);
         if (!measured || model == null) return (L("Estimate. Path of Building is calculating your character.", "Schätzung. Path of Building berechnet gerade deinen Charakter."), NoteBox.Gold);
         if (model.Skill == null) return (L("Path of Building found no skill that deals damage. Only survival counts.", "Path of Building fand keine Fähigkeit mit Schaden. Es zählt nur das Überleben."), NoteBox.Gold);
+        if (model.UnknownSummons is { } kind) return (kind == "beast"
+            ? L("Your tamed beast is not counted yet. Summon it, then the plugin sees which monster it is.", "Deine gezähmte Bestie zählt noch nicht mit. Beschwöre sie, dann sieht das Plugin, welches Monster es ist.")
+            : L("Your Spectres are not counted yet. Summon them, then the plugin sees which monster they are.", "Deine Spectres zählen noch nicht mit. Beschwöre sie, dann sieht das Plugin, welches Monster es ist."), NoteBox.Gold);
         if (model.MatchQuality < 0.85) return (L($"Measured for {model.Skill}, but Path of Building only matches your character to {model.MatchQuality * 100:0}%. Treat the numbers as a guide.", $"Gemessen für {model.Skill}, aber Path of Building trifft deinen Charakter nur zu {model.MatchQuality * 100:0}%. Nimm die Zahlen als Anhalt."), NoteBox.Gold);
         return (L($"Measured with Path of Building for {model.Skill}.", $"Gemessen mit Path of Building für {model.Skill}."), NoteBox.Grey);
     }

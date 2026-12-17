@@ -16,8 +16,9 @@ public record CheckSlot(SlotState State, RectangleF Rect, int Rank, bool Quick, 
 public partial class EquipmentCheckCore
 {
     private const float CheckWidth = 470;
+    private static readonly Vector4 UniqueColour = Style.Rgb(0xe0935a); // like the names of uniques in the game, a little lighter
 
-    private static Vector4 StateColour(SlotState s, bool measured) => measured && s.Measured ? s.PointsFull < 5 ? Style.Green : s.PointsFull < 20 ? Style.Gold : Style.Red : s.Unique || s.Uncertain ? Style.Ash : s.Share >= 0.6 ? Style.Green : s.Share >= 0.15 ? Style.Gold : Style.Red;
+    private static Vector4 StateColour(SlotState s, bool measured) => measured && s.Measured ? s.Keep || s.PointsFull < 5 ? Style.Green : s.PointsFull < 20 ? Style.Gold : Style.Red : s.Unique || s.Uncertain ? Style.Ash : s.Share >= 0.6 ? Style.Green : s.Share >= 0.15 ? Style.Gold : Style.Red;
 
     private static string SlotName(SlotState s) => s.SlotId switch
     {
@@ -47,13 +48,13 @@ public partial class EquipmentCheckCore
         var colour = StateColour(s, measured);
         var isReal = measured && s.Measured;
         var known = isReal || !s.Unique && !s.Uncertain;
-        var full = isReal ? Math.Clamp(1 - s.PointsFull / 60, 0.04, 1) : s.Share;
+        var full = isReal ? s.Keep ? 1 : Math.Clamp(1 - s.PointsFull / 60, 0.04, 1) : s.Share;
         using (Style.Bold(0.95f))
         {
             var line = ImGui.GetTextLineHeight();
             var strip = new RectangleF(r.X, r.Bottom - line - 11, r.Width, line + 11);
             Style.Fill(strip, Style.Deep with { W = 0.94f });
-            var value = isReal ? s.PointsFull < 5 ? L("good", "gut") : $"+{s.PointsFull:0}%" : s.Unique ? "Unique" : s.Uncertain ? "?" : $"{s.Share * 100:0}%";
+            var value = isReal ? s.Keep ? "Unique" : s.PointsFull < 5 ? L("good", "gut") : $"+{s.PointsFull:0}%" : s.Unique ? "Unique" : s.Uncertain ? "?" : $"{s.Share * 100:0}%";
             var w = ImGui.CalcTextSize(value).X;
             Style.Write(value, new Vector2(narrow ? strip.X + (strip.Width - w) / 2 : strip.Right - w - 7, strip.Y + 2), colour);
             Style.Fill(new RectangleF(strip.X + 6, strip.Bottom - 7, strip.Width - 12, 4), Style.Track);
@@ -123,11 +124,12 @@ public partial class EquipmentCheckCore
 
         ListOf(check, slotIds.Where(p => p.Rank > 0 && p.Quick).ToList(), L("Quick wins", "Schnell verbessert"), L("Ordinary mods are enough here", "Hier reichen gewöhnliche Mods"), true);
         ListOf(check, slotIds.Where(p => p.Rank > 0 && !p.Quick).ToList(), L("Biggest gains", "Größter Gewinn"), L("Needs better or rarer mods, worth saving for", "Braucht bessere oder seltenere Mods, Sparen lohnt"), false);
-        if (check.Quick.Count + check.Big.Count == 0) NoteBox.Text(L("Nothing stands out. Your gear fits your level.", "Nichts fällt auf. Deine Ausrüstung passt zu deinem Level."), NoteBox.Green);
+        UniqueList(check);
+        if (check.Quick.Count + check.Big.Count + check.Uniques.Count == 0) NoteBox.Text(L("Nothing stands out. Your gear fits your level.", "Nichts fällt auf. Deine Ausrüstung passt zu deinem Level."), NoteBox.Green);
 
         bool IsReal(CheckSlot p) => check.Measured && p.State.Measured;
         bool Rated(CheckSlot p) => IsReal(p) || !p.State.Unique && !p.State.Uncertain;
-        bool IsGood(CheckSlot p) => IsReal(p) ? p.State.PointsFull < 5 : p.State.Share >= 0.5;
+        bool IsGood(CheckSlot p) => IsReal(p) ? p.State.Keep || p.State.PointsFull < 5 : p.State.Share >= 0.5;
         var good = slotIds.Where(p => p.Rank == 0 && Rated(p) && IsGood(p)).Select(p => SlotName(p.State)).ToList();
         var later = slotIds.Where(p => p.Rank == 0 && Rated(p) && !IsGood(p)).Select(p => SlotName(p.State)).ToList();
         var pending = slotIds.Where(p => !Rated(p)).Select(p => SlotName(p.State)).ToList();
@@ -197,6 +199,46 @@ public partial class EquipmentCheckCore
         }
     }
 
+    /// <summary>Uniques that beat the worn item. Prices are unknown, the search on the trade site shows them.</summary>
+    private void UniqueList(GearCheck check)
+    {
+        if (check.Uniques.Count == 0) return;
+        ImGui.Dummy(new Vector2(1, 4));
+        Style.Heading(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour);
+        NoteBox.Text(L("Measured with average rolls, the button shows the price", "Mit mittleren Werten gemessen, der Knopf zeigt den Preis"), NoteBox.Grey);
+        // With both lists above full, two are enough
+        foreach (var u in check.Uniques.Take(check.Quick.Count + check.Big.Count >= 6 ? 2 : 3))
+        {
+            ImGui.Dummy(new Vector2(1, 1));
+            var start = ImGui.GetCursorPos();
+            var height = ImGui.GetTextLineHeight() * 2.3f;
+            var gain = GainShort(u.Gain.Careful);
+            float gainWidth;
+            using (Style.Bold()) gainWidth = ImGui.CalcTextSize(gain).X;
+            ImGui.BeginGroup();
+            using (Style.Bold(1.08f)) NoteBox.Text(Shorten(u.Item.Name, CheckWidth - 90 - gainWidth), UniqueColour);
+            using (Style.Text(0.95f)) NoteBox.Text(Shorten(UniquePlace(check.States.First(s => s.SlotId == u.SlotId), u), CheckWidth - 74), NoteBox.Grey);
+            ImGui.EndGroup();
+            using (Style.Bold())
+            {
+                ImGui.SetCursorPos(start + new Vector2(CheckWidth - 74 - gainWidth, 1));
+                NoteBox.Text(gain, NoteBox.Green);
+            }
+
+            ImGui.SetCursorPos(start + new Vector2(CheckWidth - 62, 5));
+            if (Style.Button($"Trade##unique{u.SlotId}", false, new Vector2(62, 26))) OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, true, u.Item.Base));
+            ImGui.SetCursorPos(start + new Vector2(0, height));
+            ImGui.Dummy(Vector2.Zero);
+        }
+    }
+
+    private static string UniquePlace(SlotState s, UniqueGain u) => SlotName(s) + (u.OtherHand ? L(", your sceptre goes to the other hand", ", dein Zepter kommt in die andere Hand") : "") +
+                                                                    (u.Gain.Open.Count > 0 ? L(", plus effects without a number", ", dazu Effekte ohne Zahl") : "");
+
+    /// <summary>The two changes that matter most, losses included: "+30% damage, -12% survival".</summary>
+    private static string GainShort(PobGain g) => string.Join(", ", new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minions", "Minions")) }
+        .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).Select(x => $"{(x.Value > 0 ? "+" : "-")}{Math.Min(999, Math.Abs(x.Value)):0}% {x.Name}"));
+
     /// <summary>The two most important changes: "+12% damage, +9% survival".</summary>
     private static string GainShort(SlotState s, bool simple)
     {
@@ -219,13 +261,14 @@ public partial class EquipmentCheckCore
             foreach (var (title, g, speed, show) in new[] { (L("Ordinary item", "Gewöhnliches Teil"), s.GainSimple, s.SpeedSimple, simple > 0.5), (L("Very good item", "Sehr gutes Teil"), s.GainFull, s.SpeedFull, full > 0.5 && full > simple) })
                 if (show) Style.Line(title, PobText.Short(g) + (speed >= 2 ? L(", speed", ", Tempo") : ""), width, NoteBox.Grey, GainColour(g.Points + speed));
             if (simple <= 0.5 && full <= 0.5) NoteBox.Text(L("Nothing better to expect at your level. Keep it.", "Auf deinem Level ist kaum Besseres drin. Behalten."), NoteBox.Green);
-            if (s.OldUnclear) NoteBox.Note(L("Your item has mods Path of Building does not know, so it may be better than measured.", "Dein Teil hat Mods, die Path of Building nicht kennt. Es kann besser sein als gemessen."), width, NoteBox.Gold);
+            foreach (var u in s.Uniques) Style.Line(Shorten(u.Item.Name + (u.OtherHand ? L(" + sceptre", " + Zepter") : ""), 230), GainShort(u.Gain.Careful), width, UniqueColour, NoteBox.Green);
+            if (s.OldUnclear && !s.Unique) NoteBox.Note(L("Your item has mods Path of Building does not know, so it may be better than measured.", "Dein Teil hat Mods, die Path of Building nicht kennt. Es kann besser sein als gemessen."), width, NoteBox.Gold);
             Style.Separator(width);
         }
 
         if (s.Unique)
         {
-            NoteBox.Note(L($"{s.Item.UniqueName} is a unique. Its special mods cannot be compared with normal items.", $"{s.Item.UniqueName} ist ein Unique. Seine Sonder-Mods lassen sich nicht mit normalen Teilen vergleichen."), width, NoteBox.Grey);
+            UniqueContent(s, width);
             return;
         }
 
@@ -265,5 +308,26 @@ public partial class EquipmentCheckCore
         NoteBox.Note((s.Measured ? "" : L($"Yours reaches {s.Share * 100:0}% of a good item for your level. ", $"Deins erreicht {s.Share * 100:0}% von einem guten Teil für dein Level. ")) +
                        (s.GoalItem is { Name.Length: > 0 } z && Defences.IsArmourPiece(s.ItemClass) ? L($"A good base: {z.Name}. ", $"Eine gute Basis: {z.Name}. ") : "") +
                        L("An item has room for three prefixes and three suffixes, never for all of these.", "Auf ein Teil passen drei Präfixe und drei Suffixe, nie alles zugleich."), width, NoteBox.Grey);
+    }
+
+    /// <summary>A worn unique: why it stays, or why not, and what the numbers leave out.</summary>
+    private static void UniqueContent(SlotState s, float width)
+    {
+        var name = s.Item.UniqueName;
+        if (!s.Measured)
+        {
+            NoteBox.Note(L($"{name} is a unique. Path of Building has to measure it first.", $"{name} ist ein Unique. Path of Building muss es erst messen."), width, NoteBox.Grey);
+            return;
+        }
+
+        var g = s.GainFull;
+        if (g.MissingSpirit > 0) NoteBox.Note(L($"Without {name} you would lack {g.MissingSpirit} Spirit for what you use now.", $"Ohne {name} fehlen dir {g.MissingSpirit} Spirit für das, was du jetzt nutzt."), width, NoteBox.Gold);
+        if (g.Unwearable) NoteBox.Note(L($"Without {name} your attributes would no longer be enough.", $"Ohne {name} reichen deine Attribute nicht mehr."), width, NoteBox.Gold);
+        OpenLines(g.OldOpen, width);
+        NoteBox.Note(!s.Keep ? L("Even an ordinary item would do more for you here.", "Hier bringt dir schon ein gewöhnliches Teil mehr.")
+            : s.PointsFull < 5 ? L($"{name} holds its own against very good items. Keep it.", $"{name} hält mit sehr guten Teilen mit. Behalten.")
+            : g.Unwearable || g.MissingSpirit > 0 ? L("So a swap only pays off together with other changes.", "Ein Tausch lohnt sich also nur zusammen mit anderen Änderungen.")
+            : g.OldOpen.Count > 0 ? L($"A very good item measures better, but these effects are missing in that. Replace {name} only if you can do without them.", $"Ein sehr gutes Teil misst sich besser, aber ohne diese Effekte. {name} nur tauschen, wenn du darauf verzichten kannst.")
+            : L($"Only a very good item would beat {name}.", $"Nur ein sehr gutes Teil wäre besser als {name}."), width, s.Keep ? NoteBox.Green : NoteBox.Grey);
     }
 }

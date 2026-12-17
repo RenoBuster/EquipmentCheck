@@ -86,9 +86,17 @@ public partial class EquipmentCheckCore
 
     private bool MeasureCheck(GearCheck check)
     {
-        if (!PobEnabled || !_calculator.Ready) return false;
-        var wantedUniques = _slotWishes.Where(s => s.Slot.IsActive(Level)).Select(s => s.Slot.UniqueName).Where(u => !string.IsNullOrEmpty(u)).ToHashSet();
-        return check.Measure((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old), wantedUniques);
+        if (!PobEnabled || !_calculator.Ready || !check.Measure((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old), WantedUniques())) return false;
+        SuggestUniques(check);
+        return true;
+    }
+
+    private HashSet<string> WantedUniques() => _slotWishes.Where(s => s.Slot.IsActive(Level)).Select(s => s.Slot.UniqueName).Where(u => !string.IsNullOrEmpty(u)).ToHashSet();
+
+    private void SuggestUniques(GearCheck check)
+    {
+        var skip = (Settings.Check.UniquesToSkip.Value ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        check.SuggestUniques(slotId => !Settings.Check.Uniques ? [] : _measuredUniques.For(slotId).Where(u => !skip.Contains(u.Item.Name)).ToList(), WantedUniques());
     }
 
     private void SortCheck(IngameUIElements ui)

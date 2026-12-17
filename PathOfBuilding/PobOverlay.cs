@@ -16,6 +16,7 @@ public partial class EquipmentCheckCore
     private readonly List<CopiedItem> _copied = [];
     private Dictionary<string, ItemData> _pobWorn = [];
     private readonly PobWeights _measuredMods = new();
+    private readonly PobUniques _measuredUniques = new();
     private PobCalculator _calculator;
     private ClipboardWatcher _clipboard;
     private string _pobFingerprint;
@@ -65,6 +66,7 @@ public partial class EquipmentCheckCore
 
         _pobFingerprint = data.Fingerprint;
         MeasureMods(worn);
+        MeasureUniques(worn);
         _pobDuration = _pobClock.Elapsed.TotalMilliseconds;
         if (_calculator.Model is { Skills.Count: > 0 } m) Settings.Pob.Skill.SetListValues([PobSettings.Automatic, .. m.Skills.Order()]);
     }
@@ -78,6 +80,16 @@ public partial class EquipmentCheckCore
         if (!_measuredMods.Update((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old, later: true), worn, Level, _character.Name, key)) return;
         _gearState = default; // rate everything anew
         LogMessage($"Path of Building: {_measuredMods.Weights.Sections[0].Mods.Count} mods measured on your character");
+    }
+
+    // Comes after the mods, they are needed everywhere. The uniques only matter in the gear check
+    private void MeasureUniques(Dictionary<string, ItemData> worn)
+    {
+        if (!Settings.Check.Uniques || !Settings.Check.IsOpen || !_calculator.UpToDate || _measuredMods.Pending > 0) return;
+        var key = $"{Level / 3}|{_ownGems}|{_calculator.Model?.Skill}";
+        if (!_measuredUniques.Update((slotId, fresh, old) => _calculator.Fetch(slotId, fresh, old, later: true), _calculator.Uniques(), worn, _character.Name, key)) return;
+        if (_check != null) SuggestUniques(_check);
+        if (_measuredUniques.Pending == 0) LogMessage("Path of Building: unique items measured on your character");
     }
 
     private void StopPob()
