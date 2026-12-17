@@ -37,7 +37,9 @@ public partial class EquipmentCheckCore
             CheckGearState();
             ReadWorn();
             var items = (ui.InventoryPanel[InventoryIndex.PlayerInventory]?.VisibleInventoryItems ?? []).AsEnumerable();
-            if (Settings.Gear.Stash && IsOpen(ui.StashElement)) items = items.Concat(ui.StashElement.VisibleStash?.VisibleInventoryItems ?? []);
+            if (Settings.Gear.Stash)
+                foreach (var stash in new[] { ui.StashElement, ui.GuildStashElement }.Where(s => IsOpen(s)))
+                    items = items.Concat(stash.VisibleStash?.VisibleInventoryItems ?? []);
             _gear = items.Where(x => x is { Address: not 0 }).Select(x => (Element: (Element)x, Rating: RateGear(x.Item)))
                 .Where(x => x.Rating is { Tier: > 0 }).Select(x => new GearMark(x.Element, x.Rating, IsBetter(x.Rating))).ToList();
         }

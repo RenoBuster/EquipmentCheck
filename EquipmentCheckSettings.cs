@@ -56,7 +56,7 @@ public class GearSettings
     [Menu("Highlight matching gear in the inventory", "Rating 1 to 6: green, yellow, blue, red, purple, rainbow. A good mod counts 1, a low roll less, a key mod like +1 to Level of all Minion Skills counts 4.")]
     public ToggleNode Inventory { get; set; } = new(true);
 
-    [Menu("Also in the open stash tab")]
+    [Menu("Also in the open stash tab", "Your own stash and the guild stash")]
     public ToggleNode Stash { get; set; } = new(false);
 
     [Menu("Highlight matching quest rewards")]

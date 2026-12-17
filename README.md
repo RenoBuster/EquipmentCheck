@@ -15,7 +15,8 @@ It rebuilds your character in the calculation core of [Path of Building](https:/
 | Your gear slots | **Trade** buttons that open a finished search on the official trade site: weighted for your build, closing your resistance gaps, within a budget for your level |
 | Player stalls | Only the item you travelled there for is highlighted, with what it would bring you |
 | Copied items | Copy a few offers on the trade site and get them ranked, best first |
-| Vendors, quest rewards, corpse window | Matching gear is framed in six colours |
+| Inventory, vendors, quest rewards, corpse window | Matching gear is framed in six colours |
+| Stash and guild stash | The same for the open tab, if you turn on **Also in the open stash tab** |
 
 It only displays things. It never clicks, types, buys or sends anything, and it does not query the trade site: the whole search is inside the link your browser opens.
 
