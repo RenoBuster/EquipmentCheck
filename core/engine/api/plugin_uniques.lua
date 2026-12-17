@@ -234,6 +234,7 @@ end
 -- A new weapon does not have to cost the Sceptre: it can go into the other hand, in place of the Focus or shield. Many
 -- minion builds hold a mace and a Sceptre like that. `run` gets a calculator for the character with the Sceptre over there.
 -- Items bring skills along, and the engine makes a group for each: they are put back in their old order afterwards.
+-- It also switches skills off for a weapon set that cannot use them, and never on again: that is put back as well.
 M.OTHER_HAND = "Weapon 1 + Sceptre"
 function M.canSwitchHands()
 	local tab = build.itemsTab
@@ -246,13 +247,17 @@ function M.withOtherHand(run)
 	if not sceptre then return false, "no Sceptre in the main hand" end
 	local other = build.itemsTab.slots["Weapon 2"]
 	local list, main, before = build.skillsTab.socketGroupList, build.mainSocketGroup, other.selItemId
-	local groups = { unpack(list) }
+	local groups, sets = { unpack(list) }, { }
+	for index, group in ipairs(groups) do sets[index] = { group.set1, group.set2, group.set3 } end
 	other:SetSelItemId(sceptre.id)
 	api.recalc()
 	local ok, result = pcall(run)
 	other:SetSelItemId(before or 0)
 	for index = #list, 1, -1 do list[index] = nil end
-	for index, group in ipairs(groups) do list[index] = group end
+	for index, group in ipairs(groups) do
+		list[index] = group
+		group.set1, group.set2, group.set3 = sets[index][1], sets[index][2], sets[index][3]
+	end
 	build.mainSocketGroup = main
 	api.recalc()
 	return ok, result
