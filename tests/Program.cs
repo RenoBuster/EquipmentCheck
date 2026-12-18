@@ -297,6 +297,8 @@ await Group("core", async () =>
     // Uniques: their effects count even if Path of Building leaves them out
     Test("list of uniques", await Until(() => core.Uniques() != null) && core.Uniques().Count > 100 && core.Uniques().All(u => u.Level <= 27 && u.SlotIds.Count > 0), $"{core.Uniques()?.Count}");
     Test("a weapon can go with the sceptre in the other hand", core.Uniques().Any(u => u.SlotIds.Contains(PobText.OtherHand)));
+    Test("drops of one boss are named, others not", core.Uniques().Any(u => u.Boss is { Length: > 0 }) && core.Uniques().Count(u => u.Boss != null) < core.Uniques().Count / 5,
+        string.Join(", ", core.Uniques().Where(u => u.Boss != null).Take(3).Select(u => $"{u.Name} ({u.Boss})")));
     async Task<PobGain> Gain(string slot, string text, string old)
     {
         PobGain g = null;

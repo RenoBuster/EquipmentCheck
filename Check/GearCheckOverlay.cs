@@ -96,7 +96,7 @@ public partial class EquipmentCheckCore
     private void SuggestUniques(GearCheck check)
     {
         var skip = (Settings.Check.UniquesToSkip.Value ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        check.SuggestUniques(slotId => !Settings.Check.Uniques ? [] : _measuredUniques.For(slotId).Where(u => !skip.Contains(u.Item.Name)).ToList(), WantedUniques());
+        check.SuggestUniques(slotId => !Settings.Check.Uniques ? [] : _measuredUniques.For(slotId).Where(u => !skip.Contains(u.Item.Name) && (Settings.Check.BossDrops || u.Item.Boss == null)).ToList(), WantedUniques());
     }
 
     private void SortCheck(IngameUIElements ui)

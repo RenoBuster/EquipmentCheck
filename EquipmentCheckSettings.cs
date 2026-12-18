@@ -102,6 +102,9 @@ public class CheckSettings
     [Menu("Uniques never to suggest", "Names separated by commas. Some help nearly everybody but cost a fortune. Remove a name if you can afford it.")]
     public TextNode UniquesToSkip { get; set; } = new("Mageblood, Headhunter");
 
+    [Menu("Suggest boss drops", "Uniques that drop from one boss only, such as Xesht or the Arbiter of Ash. They are often expensive. A crown marks them.")]
+    public ToggleNode BossDrops { get; set; } = new(true);
+
     [Menu("Button above your weapon slot")]
     public ToggleNode Button { get; set; } = new(true);
 

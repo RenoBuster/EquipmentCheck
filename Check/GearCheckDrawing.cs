@@ -281,8 +281,8 @@ public partial class EquipmentCheckCore
     private void UniqueList(GearCheck check)
     {
         if (check.Uniques.Count == 0) return;
-        Section(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour, L("Experimental. Measured on your character with average rolls, with the effects Path of Building itself leaves out. Some can only be estimated, a few are missing. A lead, not a promise: check the item and its price before you buy.",
-            "Experimentell. An deinem Charakter gemessen, mit mittleren Werten und den Effekten, die Path of Building selbst auslässt. Manche lassen sich nur schätzen, einige fehlen. Ein Hinweis, kein Versprechen: Prüf Teil und Preis, bevor du kaufst."),
+        Section(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour, L("Experimental. Measured on your character with average rolls, with the effects Path of Building itself leaves out. Some can only be estimated, a few are missing. A crown marks drops of one boss only, those are often expensive. A lead, not a promise: check the item and its price before you buy.",
+            "Experimentell. An deinem Charakter gemessen, mit mittleren Werten und den Effekten, die Path of Building selbst auslässt. Manche lassen sich nur schätzen, einige fehlen. Eine Krone steht bei Drops von nur einem Boss, die sind oft teuer. Ein Hinweis, kein Versprechen: Prüf Teil und Preis, bevor du kaufst."),
             L("experimental", "experimentell"));
         // With both lists above full, two are enough
         foreach (var u in check.Uniques.Take(check.Quick.Count + check.Big.Count >= 6 ? 2 : 3))
@@ -295,7 +295,7 @@ public partial class EquipmentCheckCore
             var dl = ImGui.GetWindowDrawList();
             Icon(dl, new Vector2(x + 5, middle), 5, GainKind.Unique, Style.Colour(UniqueColour));
             x += 18;
-            var space = CheckWidth - ButtonWidth - 22 - gainsWidth - 24 - (u.OtherHand ? 20 : 0) - (u.Gain.Open.Count > 0 ? 16 : 0);
+            var space = CheckWidth - ButtonWidth - 22 - gainsWidth - 24 - (u.OtherHand ? 20 : 0) - (u.Gain.Open.Count > 0 ? 16 : 0) - (u.Item.Boss != null ? 18 : 0);
             using (Style.Bold(0.95f))
             {
                 var name = Shorten(u.Item.Name, space);
@@ -307,6 +307,12 @@ public partial class EquipmentCheckCore
             {
                 Icon(dl, new Vector2(x + 7, middle), 6, GainKind.OtherHand, Style.Colour(NoteBox.Grey));
                 x += 20;
+            }
+
+            if (u.Item.Boss != null)
+            {
+                Icon(dl, new Vector2(x + 6, middle), 6, GainKind.Boss, Style.Colour(Style.Gold));
+                x += 18;
             }
 
             if (u.Gain.Open.Count > 0) Icon(dl, new Vector2(x + 5, middle), 6, GainKind.Open, Style.Colour(Style.Gold));
@@ -324,6 +330,7 @@ public partial class EquipmentCheckCore
         Style.Heading(u.Item.Name, UniqueColour);
         NoteBox.Text(SlotName(s) + (s.Item?.UniqueName is { Length: > 0 } worn ? L($", instead of {worn}", $", statt {worn}") : ""), NoteBox.Grey);
         ChipLine(L("Against your item", "Gegen dein Teil"), Gains(u.Gain.Careful, 0), width);
+        if (u.Item.Boss is { } boss) NoteBox.Note(L($"Drops only from {boss}. Often expensive, check the price first.", $"Fällt nur bei {boss}. Oft teuer, prüf zuerst den Preis."), width, NoteBox.Gold);
         if (u.Gain.Estimated is { } e && Math.Abs(e.Points - u.Gain.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0), width);
         if (u.OtherHand) NoteBox.Note(L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also."), width, NoteBox.White);
         if (u.Gain.Open.Count > 0)
@@ -337,7 +344,7 @@ public partial class EquipmentCheckCore
 
     // ---------------------------------------------------------------- gains as small signs
 
-    private enum GainKind { Damage, Survival, Minions, Speed, Estimate, Unique, OtherHand, Open }
+    private enum GainKind { Damage, Survival, Minions, Speed, Estimate, Unique, OtherHand, Open, Boss }
 
     /// <summary>The two that matter most, losses included, damage first.</summary>
     private static List<(GainKind Kind, double Value)> Gains(PobGain g, double speed)
@@ -405,6 +412,9 @@ public partial class EquipmentCheckCore
         }
 
         DrawGains(gains, new Vector2(start.X + width, start.Y + ImGui.GetTextLineHeight() / 2), true);
+        // The signs are drawn, not laid out: hold the line open to their end, so a hover is wide enough for them
+        ImGui.SameLine(0, 0);
+        ImGui.Dummy(new Vector2(Math.Max(0, start.X + width - ImGui.GetCursorScreenPos().X), 1));
     }
 
     private static Vector4 KindColour(GainKind kind) => kind switch
@@ -473,6 +483,12 @@ public partial class EquipmentCheckCore
             case GainKind.Open: // a ring with a dot: there is more
                 dl.AddCircle(c, s, colour, 16, 1.8f);
                 dl.AddCircleFilled(c, s * 0.3f, colour, 8);
+                break;
+            case GainKind.Boss: // a crown: drops from one boss only
+                dl.AddRectFilled(c + new Vector2(-s * 0.85f, s * 0.25f), c + new Vector2(s * 0.85f, s * 0.75f), colour);
+                Polygon(dl, colour, c + new Vector2(-s * 0.85f, s * 0.3f), c + new Vector2(-s * 0.85f, -s * 0.7f), c + new Vector2(-s * 0.25f, s * 0.3f));
+                Polygon(dl, colour, c + new Vector2(-s * 0.45f, s * 0.3f), c + new Vector2(0, -s * 0.95f), c + new Vector2(s * 0.45f, s * 0.3f));
+                Polygon(dl, colour, c + new Vector2(s * 0.25f, s * 0.3f), c + new Vector2(s * 0.85f, -s * 0.7f), c + new Vector2(s * 0.85f, s * 0.3f));
                 break;
         }
     }
