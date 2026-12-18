@@ -168,6 +168,17 @@ await Group("trade", () =>
     Test("wide search: any price, lower hurdle", wide.Price == 0 && wide.Minimum < link.Minimum);
     var covered = TradeSearch.ForSlot("Ring", noWishes, _ => null, GearWeights.Empty, profile, null, options with { Resistance = Res(80, 80, 80, 80) }, false);
     Test("covered resistances are not searched", !covered.Json.Contains("_resistance\"") || !covered.Json.Contains("pseudo_total_fire"));
+    // An energy shield character in a weak robe: the measured robe brings its gain through the base, the search must ask for that
+    var shieldProfile = BuildProfile.From(build, 80);
+    shieldProfile.Defences = new Defences(1700, 6000, 100, 100);
+    var weakRobe = new ItemData("Body Armour", "Tattered Robe", "", 1, ["+100 to maximum Energy Shield", "50% increased Energy Shield"]);
+    var goodRobe = new ItemData("Body Armour", "Vile Robe", "", 0, ["80% increased Energy Shield", "+40 to maximum Energy Shield"]) { ShieldBase = 180 };
+    var plain = TradeSearch.ForSlot("Body Armour", noWishes, _ => null, GearWeights.Empty, shieldProfile, weakRobe, options with { Level = 80 }, false);
+    var measured = TradeSearch.ForSlot("Body Armour", noWishes, _ => null, GearWeights.Empty, shieldProfile, weakRobe, options with { Level = 80 }, false, goodRobe);
+    int? ShieldMin(TradeLink l) => (int?)JObject.Parse(l?.Json ?? "{}").SelectToken("$..equipment_filters.filters.es.min");
+    var goodShield = (int)Defences.Total(goodRobe).Shield;
+    Test("the search asks for the shield of the measured item, not only of your own", ShieldMin(measured) is { } m && m >= goodShield * 0.85 && m > (ShieldMin(plain) ?? 0) && measured.Required.Count(r => r.StartsWith("Energy Shield")) == 1,
+        $"{ShieldMin(plain)} without, {ShieldMin(measured)} with the measured robe of {goodShield}");
     Test("budget grows with the level", TradeSearch.TypicalBudget(20) < TradeSearch.TypicalBudget(70) && TradeSearch.TypicalBudget(70) < TradeSearch.TypicalBudget(95));
     return Task.CompletedTask;
 });

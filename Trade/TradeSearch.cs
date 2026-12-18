@@ -56,8 +56,9 @@ public static class TradeSearch
         [("Instant Buyout", "securable"), ("Instant Buyout and In Person", "available"), ("In Person (Online)", "online"), ("Any", "any")];
 
     /// <summary>Search for a better item for a slot. Wide: without a required mod and with a lower hurdle.</summary>
+    /// <param name="target">The item the gear check measured for this slot, null if none. Its armour, evasion and shield have to come with the results</param>
     public static TradeLink ForSlot(string itemClass, List<SlotWish> slots, Func<string, string> classOfBase, GearWeights weights, BuildProfile profile,
-        ItemData worn, TradeOptions o, bool wide)
+        ItemData worn, TradeOptions o, bool wide, ItemData target = null)
     {
         if (TradeMods.From(itemClass) is not { } k) return null;
         var martial = IsMartialWeapon(itemClass) && profile.Attack >= 0.5;
@@ -139,6 +140,21 @@ public static class TradeSearch
                     equipment[name] = new JObject { ["min"] = (int)(value * (wide ? 0.7 : 1)) };
                     link.Required.Add($"{text} {(int)(value * (wide ? 0.7 : 1))}+");
                 }
+
+        // What the gear check measured has to come out of the search: much of its gain is the base value. Without this, "% increased
+        // Armour and Energy Shield" on a weak base sorts as high as on a strong one. Values at full quality, as the site filters them
+        if (target != null && profile.Defences is { } d && Defences.IsArmourPiece(itemClass) && Defences.Total(target) is var (ta, tv, ts))
+        {
+            var whole = d.Part(ta, tv, ts);
+            foreach (var (name, value, text, part) in new[] { ("ar", ta, "Armour", ta * d.PerArmour), ("ev", tv, "Evasion", tv * d.PerEvasion), ("es", ts, "Energy Shield", ts * d.PerShield) })
+            {
+                var min = (int)(value * (wide ? 0.7 : 0.9));
+                if (value < 20 || part < 0.3 * whole || equipment[name]?["min"] is { } before && (int)before >= min) continue;
+                equipment[name] = new JObject { ["min"] = min };
+                link.Required.RemoveAll(r => r.StartsWith(text + " "));
+                link.Required.Add($"{text} {min}+");
+            }
+        }
 
         if (needsMoreDps)
         {

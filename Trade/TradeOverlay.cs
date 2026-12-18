@@ -68,10 +68,12 @@ public partial class EquipmentCheckCore
             TradeLink exact = null, wide = null, expensive = null;
             if (itemClass != null)
             {
-                exact = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o, false);
-                wide = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o, true);
+                // The items the gear check measured: the searches look for what was promised there
+                var state = _check?.States.FirstOrDefault(s => s.SlotId == slotId && s.ItemClass == itemClass && PobText.From(s.Item) == PobText.From(has));
+                exact = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o, false, state?.Simple);
+                wide = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o, true, state?.Simple);
                 // For the big steps in the gear check: same hurdle, more money
-                expensive = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o with { Budget = o.Budget * 5 }, false);
+                expensive = TradeSearch.ForSlot(itemClass, _slotWishes, _reader.ClassOfBase, _weights, _profile, has, o with { Budget = o.Budget * 5 }, false, state?.Full);
             }
 
             var unique = _slotWishes.Where(s => s.Slot.InventoryId == slotId && s.Slot.IsActive(Level)).Select(s => s.Slot.UniqueName).FirstOrDefault(x => !string.IsNullOrEmpty(x));
