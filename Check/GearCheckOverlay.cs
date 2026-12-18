@@ -17,6 +17,8 @@ namespace EquipmentCheck;
 public partial class EquipmentCheckCore
 {
     private readonly Stopwatch _checkClock = new();
+    private readonly Stopwatch _backgroundClock = Stopwatch.StartNew();
+    private GearCheck _sortedCheck; // the check _checkSlots belong to
     private readonly Stopwatch _measureClock = Stopwatch.StartNew();
     private string _checkFingerprint;
     private GearCheck _check;
@@ -75,13 +77,38 @@ public partial class EquipmentCheckCore
         }
 
         var fresh = GearCheck.Evaluate(_slotWishes, worn, _reader.ClassOfBase, _weights, _profile, CurrentTradeOptions());
-        var fingerprint = string.Join("|", worn.OrderBy(x => x.Key).Select(x => x.Key + PobText.From(x.Value))) + _calculator?.Version;
+        var fingerprint = CheckFingerprint(worn);
         // Resistances vary with flasks and auras, then other sample items are measured. Until then the old result stays
-        if (!MeasureCheck(fresh) && _check is { Measured: true } && fingerprint == _checkFingerprint) return;
-        (_check, _checkFingerprint) = (fresh, fingerprint);
+        if (MeasureCheck(fresh) || _check is not { Measured: true } || fingerprint != _checkFingerprint) (_check, _checkFingerprint) = (fresh, fingerprint);
+        if (_sortedCheck == _check) return;
         SortCheck(ui);
         // The links are needed here even if the trade buttons are switched off
         if (!Settings.Trade.Show) _tradeButtons = CreateTradeButtons(ui);
+    }
+
+    /// <summary>What the result depends on. The same items under another build guide or with other mod weights are another check.</summary>
+    private string CheckFingerprint(Dictionary<string, ItemData> worn) =>
+        string.Join("|", worn.OrderBy(x => x.Key).Select(x => x.Key + PobText.From(x.Value))) + $"|{_calculator?.Version}|{_build?.Name}|{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_weights)}";
+
+    /// <summary>
+    /// The gear check in the background while the inventory is closed, so it is ready when it opens. It uses the items the
+    /// calculator was handed anyway, reads nothing from the game, and starts anew only when they, the character or the guide
+    /// change. The work itself is done by the core, below normal priority; here jobs are handed over and answers picked up.
+    /// </summary>
+    private void PrepareCheck()
+    {
+        if (!Settings.Check.IsOpen || !PobEnabled || !_calculator.UpToDate || _pobWorn.Count == 0 || _backgroundClock.ElapsedMilliseconds < 1000) return;
+        _backgroundClock.Restart();
+        if (IsOpen(GameController.IngameState.IngameUi.InventoryPanel)) return; // then DrawCheck does it
+        var fingerprint = CheckFingerprint(_pobWorn);
+        if (fingerprint != _checkFingerprint)
+        {
+            CheckGearState();
+            var fresh = GearCheck.Evaluate(_slotWishes, _pobWorn, _reader.ClassOfBase, _weights, _profile, CurrentTradeOptions());
+            MeasureCheck(fresh);
+            (_check, _checkFingerprint) = (fresh, fingerprint);
+        }
+        else if (_check is { Measured: false }) MeasureCheck(_check);
     }
 
     private bool MeasureCheck(GearCheck check)
@@ -101,6 +128,7 @@ public partial class EquipmentCheckCore
 
     private void SortCheck(IngameUIElements ui)
     {
+        _sortedCheck = _check;
         var rank = _check.Quick.Concat(_check.Big).ToList();
         _checkSlots = [];
         foreach (var (slotId, index) in TradeSlots)

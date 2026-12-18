@@ -71,6 +71,7 @@ On the trade site click **Sum** in the results to see the strongest item first. 
 - The measurements need an **English game client**. With other languages you get estimates.
 - The core runs as its own process `luahost.exe` with low priority and about 500 MB of memory. It stops after ten minutes without work. Its source is in [core/host](core/host).
 - Measuring all mods takes 2 to 5 seconds, for minion builds up to a minute. It is repeated after about three levels or when you change gems or weapon. Until then estimates apply.
+- While the gear check is switched on, it is worked out in the background, with the inventory closed too, so it is ready when you open it. It uses the items read for Path of Building anyway and starts again only when your gear, character or guide changes; the core runs below normal priority.
 - Uniques come after the mods, slot by slot, while the gear check is switched on. That takes about half a minute, for large minion armies a few. A bar shows how far it is. After that only slots with a new item are measured again. Mageblood and Headhunter help nearly everybody and are left out, you can change that list in the settings. A crown marks uniques that drop from one boss only, those are often expensive; they can be switched off too. Prices are not looked up, the plugin does not go online for them.
 - Spectres and tamed beasts only count once the plugin has seen them. Summon them, the gear check tells you if they are missing.
 - If it measures the wrong skill, choose another one under **Skill to measure**.

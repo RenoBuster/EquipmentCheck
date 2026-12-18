@@ -93,7 +93,7 @@ public class GearSettings
 [Submenu]
 public class CheckSettings
 {
-    [Menu("Show the gear check", "Compares everything you wear with what your build could use at your level and tells you where to start.")]
+    [Menu("Show the gear check", "Compares everything you wear with what your build could use at your level and tells you where to start. While on, it is worked out in the background, so it is ready when you open the inventory.")]
     public ToggleNode IsOpen { get; set; } = new(false);
 
     [Menu("Suggest unique items", "Measures every unique you could wear on your character, in the background, and names those that beat your item. A bar in the gear check shows how far it is. Needs Path of Building.")]
