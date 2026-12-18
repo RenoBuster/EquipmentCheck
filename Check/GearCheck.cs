@@ -285,5 +285,6 @@ public partial class GearCheck
     [System.Text.RegularExpressions.GeneratedRegex(@"Charm Slot|Grants Skill|Maximum Quality|Allocates|Light Radius|Flask|Attribute Requirements|to (Strength|Dexterity|Intelligence)|Stun|Thorns", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex HarmlessRegex();
 
-    private static bool IsTwoHanded(string itemClass) => itemClass is "Staff" or "Warstaff" or "Crossbow" or "Talisman" || itemClass?.StartsWith("Two Hand") == true;
+    /// <summary>Takes both hands. A bow does too, but keeps its quiver.</summary>
+    public static bool IsTwoHanded(string itemClass) => itemClass is "Staff" or "Warstaff" or "Crossbow" or "Talisman" || itemClass?.StartsWith("Two Hand") == true;
 }

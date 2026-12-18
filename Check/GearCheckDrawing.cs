@@ -238,7 +238,7 @@ public partial class EquipmentCheckCore
             var hovered = ImGui.IsMouseHoveringRect(start, start + new Vector2(CheckWidth - ButtonWidth - 4, height));
             if (p.Exact != null) TradeAt(start, height, $"check{p.State.SlotId}", quick, () => OpenLink(p.Exact), () => OpenLink(p.Wide ?? p.Exact));
             RowEnd(start, height);
-            if (hovered) Tip(() => RowDetails(p.State, quick, isReal));
+            if (hovered) Tip(() => RowDetails(p.State, quick, isReal, Offhand(check)));
         }
     }
 
@@ -262,7 +262,27 @@ public partial class EquipmentCheckCore
         if (ImGui.IsItemHovered()) Tip(() => NoteBox.Note(L("Left click: a search on the trade site within your budget. Right click: any price.", "Linksklick: Suche auf der Handelsseite in deinem Budget. Rechtsklick: jeder Preis."), 330));
     }
 
-    private void RowDetails(SlotState s, bool quick, bool measured)
+    private static SlotState Offhand(GearCheck check) => check.States.FirstOrDefault(s => s.SlotId == "Offhand1" && s.Item != null);
+
+    /// <summary>
+    /// What changes in the other hand when a weapon of this kind goes into the main hand. Two hands push out the Focus or shield,
+    /// and Path of Building measures that. One hand after two leaves the other hand empty in the numbers. Null if nothing changes.
+    /// </summary>
+    private static string HandNote(SlotState weapon, bool twoHanded, bool bow, SlotState offhand)
+    {
+        if (weapon.SlotId != "Weapon1") return null;
+        if (twoHanded && offhand?.Item is { } other && !(bow && other.ItemClass == "Quiver"))
+        {
+            var name = GearLogic.ClassDisplay(other.ItemClass);
+            return L($"Takes both hands: your {name} has to go. The numbers count that.", $"Braucht beide Hände: Dein {name} fällt weg. Das ist eingerechnet.");
+        }
+
+        return !twoHanded && (GearCheck.IsTwoHanded(weapon.Item?.ItemClass) || weapon.Item?.ItemClass == "Bow")
+            ? L("Your other hand stays empty in these numbers. A shield or Focus would come on top.", "In diesen Zahlen bleibt die andere Hand leer. Ein Schild oder Focus käme noch dazu.")
+            : null;
+    }
+
+    private void RowDetails(SlotState s, bool quick, bool measured, SlotState offhand)
     {
         const float width = 380;
         Style.Heading(SlotName(s));
@@ -270,6 +290,7 @@ public partial class EquipmentCheckCore
         {
             ChipLine(L("Ordinary item", "Gewöhnliches Teil"), Gains(s.GainSimple, s.SpeedSimple), width);
             ChipLine(L("Very good item", "Sehr gutes Teil"), Gains(s.GainFull, s.SpeedFull), width);
+            if (HandNote(s, GearCheck.IsTwoHanded(s.ItemClass) || s.ItemClass == "Bow", s.ItemClass == "Bow", offhand) is { } hands) NoteBox.Note(hands, width, NoteBox.White);
         }
 
         if (s.Missing.Take(3).Select(m => ModName(m.Text)).ToList() is { Count: > 0 } missing) NoteBox.Note(L("Missing: ", "Es fehlt: ") + string.Join(", ", missing), width, NoteBox.Red);
@@ -320,7 +341,7 @@ public partial class EquipmentCheckCore
             TradeAt(start, height, $"unique{u.SlotId}", false, () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, true, u.Item.Base)),
                 () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, false, u.Item.Base)));
             RowEnd(start, height);
-            if (hovered) Tip(() => UniqueDetails(check.States.First(s => s.SlotId == u.SlotId), u, check.States.FirstOrDefault(s => s.SlotId == "Offhand1" && s.Item != null)));
+            if (hovered) Tip(() => UniqueDetails(check.States.First(s => s.SlotId == u.SlotId), u, Offhand(check)));
         }
     }
 
@@ -337,6 +358,7 @@ public partial class EquipmentCheckCore
             NoteBox.Note(offhand == null ? L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also.")
                 : L($"Your sceptre goes to the other hand, so its Spirit stays. Your {SlotName(offhand)} has to go, the numbers count that.",
                     $"Dein Zepter kommt in die andere Hand, sein Spirit bleibt. Dafür fällt dein {SlotName(offhand)} weg, das ist eingerechnet."), width, NoteBox.White);
+        else if (HandNote(s, u.Item.TwoHanded, u.Item.Type == "Bow", offhand) is { } hands) NoteBox.Note(hands, width, NoteBox.White);
         if (u.Gain.Open.Count > 0)
         {
             NoteBox.Text(L("Not in these numbers:", "Nicht in diesen Zahlen:"), NoteBox.Gold);

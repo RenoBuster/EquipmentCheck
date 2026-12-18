@@ -336,6 +336,9 @@ await Group("core", async () =>
     Test("the sceptre in the other hand keeps its Spirit", instead.Error == null && beside.Error == null && beside.Damage > instead.Damage, $"{mace.Name}: {PobText.Short(instead)} alone, {PobText.Short(beside)} with the sceptre");
     // The focus stays beside a mace in the main hand, and goes when the sceptre takes its place. A sceptre tried in the main hand keeps it too
     var sameSceptre = await Gain("Weapon1", PobText.From(worn["Weapon1"]) + "\n", PobText.From(worn["Weapon1"]));
+    var staff = core.Uniques().First(u => u.TwoHanded && u.Type == "Staff" && u.SlotIds.Contains("Weapon1"));
+    var both = await Gain("Weapon1", staff.Text, PobText.From(worn["Weapon1"]));
+    Test("a weapon for both hands is known and pushes out the focus", !mace.TwoHanded && both.Error == null && both.Survival < instead.Survival - 0.5, $"{staff.Name}: {PobText.Short(both)}");
     Test("the focus counts: beside a mace it stays, for the sceptre it goes", beside.Survival < -0.5 && beside.Survival < instead.Survival - 0.5 && Math.Abs(sameSceptre.Survival) < 0.01,
         $"{instead.Survival:0.0} alone, {beside.Survival:0.0} with the sceptre, {sameSceptre.Survival:0.00} for the same sceptre");
     Test("afterwards the character is the same as before", (await Gain("Amulet1", better + "\n", amulet)).Damage is var again && Math.Abs(again - gain.Damage) < 100 && Math.Abs((await Gain("Ring1", PobText.From(worn["Ring1"]), PobText.From(worn["Ring1"]))).Points) < 0.01, $"{again:0.0}");

@@ -299,7 +299,7 @@ local function lacksAttributes(item)
 	return false
 end
 
--- Every unique the character could wear, with average rolls: { name, base, level, text, slots, boss }.
+-- Every unique the character could wear, with average rolls: { name, base, level, text, slots, boss, type, twoHand }.
 -- boss: the only monster or place it drops from, as Path of Building names it. Those are often expensive.
 local SLOTS = { "Weapon 1", "Weapon 2", "Helmet", "Amulet", "Body Armour", "Ring 1", "Ring 2", "Gloves", "Belt", "Boots" }
 api.register("plugin.uniques", function(params)
@@ -317,7 +317,7 @@ api.register("plugin.uniques", function(params)
 			end
 			if switch and slots[1] == "Weapon 1" and item.base.tags and item.base.tags.onehand and item.type ~= "Sceptre" then slots[#slots + 1] = M.OTHER_HAND end
 			local boss = tostring(item.source or ""):match("^Drops from unique{(.-)}")
-			if #slots > 0 then out[#out + 1] = { name = item.title, base = item.baseName, level = needs, text = item:BuildRaw(), slots = slots, boss = boss } end
+			if #slots > 0 then out[#out + 1] = { name = item.title, base = item.baseName, level = needs, text = item:BuildRaw(), slots = slots, boss = boss, type = item.type, twoHand = item.base.tags and item.base.tags.twohand or nil } end
 		end
 	end
 	table.sort(out, function(a, b) return a.name < b.name end)

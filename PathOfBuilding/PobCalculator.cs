@@ -50,7 +50,9 @@ public record PobModel(string ItemClass, string Skill, List<string> Skills, stri
 /// <summary>A unique the character could wear, with average rolls.</summary>
 /// <param name="SlotIds">Slots of the game, or <see cref="PobText.OtherHand"/></param>
 /// <param name="Boss">The only boss or place it drops from, null if it drops anywhere. Those are often expensive.</param>
-public record UniqueItem(string Name, string Base, int Level, string Text, List<string> SlotIds, string Boss = null);
+/// <param name="Type">Path of Building's type, such as "Bow" or "Two Hand Mace"</param>
+/// <param name="TwoHanded">A weapon that takes both hands</param>
+public record UniqueItem(string Name, string Base, int Level, string Text, List<string> SlotIds, string Boss = null, string Type = null, bool TwoHanded = false);
 
 /// <summary>
 /// Keeps the rebuilt character up to date and measures items against it. Everything runs in the background: asking costs nothing,
@@ -277,7 +279,7 @@ public sealed class PobCalculator : IDisposable
         var slotIds = PobText.SlotNames.ToDictionary(x => x.Value, x => x.Key);
         slotIds[PobText.OtherHandPob] = PobText.OtherHand;
         _uniques = (answer["list"] ?? new JArray()).Select(u => new UniqueItem((string)u["name"], (string)u["base"], (int)Number(u["level"]), (string)u["text"],
-            (u["slots"] ?? new JArray()).Select(s => slotIds.GetValueOrDefault((string)s)).Where(s => s != null).ToList(), (string)u["boss"])).ToList();
+            (u["slots"] ?? new JArray()).Select(s => slotIds.GetValueOrDefault((string)s)).Where(s => s != null).ToList(), (string)u["boss"], (string)u["type"], (bool?)u["twoHand"] ?? false)).ToList();
     }
 
     private async Task Load((JObject Data, string Fingerprint, string Gems) wish)
