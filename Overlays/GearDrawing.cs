@@ -88,16 +88,28 @@ public partial class EquipmentCheckCore
         if (b.Hits.Count > 0) Style.Separator(width);
         foreach (var t in b.Hits)
         {
-            var effect = Effect(t.Value);
+            // Measured: the signs of the gear check. Otherwise the goal, in words
+            var signs = t.Value.Measured && !t.TooLow ? ModGains(t.Value) : [];
+            if (signs.Count > 0)
+            {
+                var start = ImGui.GetCursorScreenPos();
+                float signsWidth;
+                using (Style.Bold(0.95f)) signsWidth = ImGui.CalcTextSize(string.Join("", signs.Select(x => $"+{x.Value:0}%"))).X + signs.Count * 30;
+                ImGui.BeginGroup();
+                NoteBox.Note(t.Mod, width - signsWidth - 12, t.IsKeyMod ? NoteBox.Gold : NoteBox.White);
+                ImGui.EndGroup();
+                DrawGains(signs, new Vector2(start.X + width, start.Y + ImGui.GetTextLineHeight() / 2 + 1), true);
+                continue;
+            }
+
             var goal = t.Goal is { } z ? L($"goal {z:0.#}", $"Ziel {z:0.#}") : "";
-            var right = t.TooLow ? L("too low, ", "zu niedrig, ") + goal : effect.Length > 0 ? effect : goal;
-            Style.Line(t.Mod, right.TrimEnd(' ', ','), width, t.TooLow ? NoteBox.Grey : t.IsKeyMod ? NoteBox.Gold : NoteBox.White, t.TooLow ? NoteBox.Grey : NoteBox.Green);
+            Style.Line(t.Mod, t.TooLow ? L("too low, ", "zu niedrig, ") + goal : goal, width, t.TooLow ? NoteBox.Grey : t.IsKeyMod ? NoteBox.Gold : NoteBox.White, NoteBox.Grey);
         }
 
         Style.Separator(width);
         if (b.Top is { } s) NoteBox.Note(L("Best possible mod here: ", "Bester möglicher Mod hier: ") + TradeSearch.Short(s.Text), width, NoteBox.Blue);
         if (b.Missing.Count > 0 && !b.IsBuildUnique)
-            NoteBox.Note(L("Build also wants: ", "Build will außerdem: ") + string.Join(", ", b.Missing.Take(6).Select(x => System.Text.RegularExpressions.Regex.Replace(x.Text, @"^\+?#?%?\s*(to )?", ""))), width, NoteBox.Grey);
+            NoteBox.Note(L("Build also wants: ", "Build will außerdem: ") + string.Join(", ", b.Missing.Take(3).Select(x => System.Text.RegularExpressions.Regex.Replace(x.Text, @"^\+?#?%?\s*(to )?", ""))), width, NoteBox.Grey);
         if (b.Item.RequiredLevel > Level) NoteBox.Text(L($"usable from level {b.Item.RequiredLevel}", $"nutzbar ab Level {b.Item.RequiredLevel}"), NoteBox.Red);
 
         if (!isWorn && worn != null && b.Slot != null && _character?.Resistance is { } now) ResistanceSwap(now, now.Swap(wornItem?.Item, b.Item));
@@ -125,6 +137,10 @@ public partial class EquipmentCheckCore
             if (parts.Count > 0) NoteBox.Text((gain ? L("closes gaps: ", "schließt Lücken: ") : L("you would lose: ", "du verlierst: ")) + string.Join(", ", parts), gain ? NoteBox.Green : NoteBox.Red);
         }
     }
+
+    /// <summary>Measured effect of one mod, as signs. Estimated values are not shown as numbers.</summary>
+    private static System.Collections.Generic.List<(GainKind Kind, double Value)> ModGains(ModValue w) => new (GainKind Kind, double Value)[] { (GainKind.Damage, w.Damage), (GainKind.Survival, w.Survival), (GainKind.Minions, w.Toughness) }
+        .Where(x => x.Value >= (x.Kind == GainKind.Minions ? 3 : 0.5)).Take(2).ToList();
 
     /// <summary>Measured effect in words. Estimated values are not shown as numbers.</summary>
     private static string Effect(ModValue w)

@@ -58,18 +58,33 @@ public partial class EquipmentCheckCore
             return;
         }
 
-        using (Style.Bold()) NoteBox.Text(Capitalise(PobText.Short(g)), GainColour(g.Points));
+        GainSigns(g);
         // A freshly bought item rarely has the same runes. Without this line a good item would look bad
-        if (a.LikeOld is { Error: null } w && Math.Abs(w.Points - g.Points) >= 1)
-            NoteBox.Note(L("with your runes and quality: ", "mit deinen Runen und deiner Qualität: ") + PobText.Short(w), width, GainColour(w.Points));
+        if (a.LikeOld is { Error: null } w && Math.Abs(w.Points - g.Points) >= 1) ChipLine(L("with your runes and quality", "mit deinen Runen und deiner Qualität"), Gains(w, 0), width);
         if (g.Unwearable) NoteBox.Note(L("Your attributes would no longer be enough for all your gear and gems.", "Deine Attribute würden nicht mehr für alle Teile und Gems reichen."), width, NoteBox.Red);
         // Effects that depend on the fight: how often you are hit, how many enemies die
-        if (g.Estimated is { } e && Math.Abs(e.Points - g.Points) >= 1) NoteBox.Note(L("with what depends on the fight, about: ", "mit dem, was vom Kampf abhängt, etwa: ") + PobText.Short(e), width, GainColour(e.Points));
+        if (g.Estimated is { } e && Math.Abs(e.Points - g.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0), width);
         if (g.MissingSpirit > 0) NoteBox.Note(L($"{g.MissingSpirit} Spirit would be missing for what you use now.", $"Dir würden {g.MissingSpirit} Spirit für das fehlen, was du jetzt nutzt."), width, NoteBox.Red);
         OpenLines(g.Open, width);
         if (g.Unread > 0 && g.Open.Count == 0) NoteBox.Note(g.Unread == 1 ? L("One mod is unknown to it, the item may be better.", "Einen Mod kennt es nicht, das Teil kann besser sein.") : L($"{g.Unread} mods are unknown to it, the item may be better.", $"{g.Unread} Mods kennt es nicht, das Teil kann besser sein."), width, NoteBox.Grey);
         if (g.OldOpen.Count > 0) NoteBox.Note(L("Your own unique has effects without a number, it may be better.", "Dein eigenes Unique hat Effekte ohne Zahl, es kann besser sein."), width, NoteBox.Grey);
         else if (g.OldUnread > 0) NoteBox.Note(L("Your own item has mods it does not know, yours may be better.", "Dein eigenes Teil hat Mods, die es nicht kennt. Deins kann besser sein."), width, NoteBox.Grey);
+    }
+
+    /// <summary>The signs of the gear check, on a line of their own. No difference: said in words.</summary>
+    private static void GainSigns(PobGain g)
+    {
+        var gains = Gains(g, 0);
+        if (gains.Count == 0)
+        {
+            NoteBox.Text(L("No difference", "Kein Unterschied"), NoteBox.Grey);
+            return;
+        }
+
+        var p = ImGui.GetCursorScreenPos();
+        float width;
+        using (Style.Bold(0.95f)) width = DrawGains(gains, p + new Vector2(0, ImGui.GetTextLineHeight() / 2 + 1), false);
+        ImGui.Dummy(new Vector2(width, ImGui.GetTextLineHeight() + 2));
     }
 
     /// <summary>What a unique does that no number contains.</summary>

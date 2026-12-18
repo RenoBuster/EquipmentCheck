@@ -22,6 +22,8 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 
 ## In pictures
 
+**Little to read, more under the mouse.** The gear check shows one line per slot: a sword for damage, a shield for survival, a skull for your minions. Hover a line, a heading or the percentage for what it means.
+
 **Your item and the goal.** Hover a worn item while the gear check is open: what a better one would bring and which mods are missing.
 
 <img src="docs/goal.png" width="750" alt="Comparison of a worn amulet with the goal">

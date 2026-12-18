@@ -15,7 +15,7 @@ public record CheckSlot(SlotState State, RectangleF Rect, int Rank, bool Quick, 
 // Gear check: bars on the slots, overview next to them, comparison on hover. The reading is in GearCheckOverlay.cs
 public partial class EquipmentCheckCore
 {
-    private const float CheckWidth = 505;
+    private const float CheckWidth = 410;
     private static readonly Vector4 UniqueColour = Style.Rgb(0xe0935a); // like the names of uniques in the game, a little lighter
 
     private static Vector4 StateColour(SlotState s, bool measured) => measured && s.Measured ? s.Keep || s.PointsFull < 5 ? Style.Green : s.PointsFull < 20 ? Style.Gold : Style.Red : s.Unique || s.Uncertain ? Style.Ash : s.Share >= 0.6 ? Style.Green : s.Share >= 0.15 ? Style.Gold : Style.Red;
@@ -104,171 +104,371 @@ public partial class EquipmentCheckCore
         }
     }
 
+    // Little to read, much to hover: every number and every heading explains itself under the mouse
     private void CheckContent(GearCheck check, List<CheckSlot> slotIds, (string Text, Vector4 Colour) footer, (string Text, float Share)? progress)
     {
-        Style.Heading(L("Gear check", "Ausrüstungs-Check"), factor: 1.4f);
-        ImGui.SameLine();
-        var header = $"{Shorten(_build.Name, 190)}, Level {Level}";
-        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), ImGui.GetStyle().WindowPadding.X + CheckWidth - ImGui.CalcTextSize(header).X));
-        NoteBox.Text(header, NoteBox.Grey);
-
-        var start = ImGui.GetCursorPos();
         var total = check.Measured ? check.TotalMeasured : check.Total;
-        using (Style.Title(2.4f)) NoteBox.Text($"{total * 100:0}%", NoteBox.White);
+        var x0 = ImGui.GetCursorScreenPos();
+        Style.Heading(L("Gear check", "Ausrüstungs-Check"), factor: 1.25f);
+        var percent = $"{total * 100:0}%";
         ImGui.SameLine();
-        ImGui.SetCursorPos(new Vector2(start.X + 110, start.Y + 6));
-        ImGui.BeginGroup();
-        Style.Bar(CheckWidth - 110, 10, (float)total, Style.Brass);
-        NoteBox.Text(check.Measured ? L("of your strength with very good gear", "deiner Stärke mit sehr guter Ausrüstung") : L("of what good gear for your level would give", "von dem, was gute Ausrüstung bringen würde"), NoteBox.Grey);
-        ImGui.EndGroup();
-
-        if (progress is { } busy)
+        using (Style.Title(1.5f))
         {
-            ImGui.Dummy(new Vector2(1, 2));
-            NoteBox.Text(busy.Text, NoteBox.Gold);
-            Style.Bar(CheckWidth, 6, Math.Clamp(busy.Share, 0.01f, 1), Style.Gold);
+            ImGui.SetCursorPosX(ImGui.GetStyle().WindowPadding.X + CheckWidth - ImGui.CalcTextSize(percent).X);
+            NoteBox.Text(percent, NoteBox.White);
         }
 
-        ListOf(check, slotIds.Where(p => p.Rank > 0 && p.Quick).ToList(), L("Quick wins", "Schnell verbessert"), L("Ordinary mods are enough here", "Hier reichen gewöhnliche Mods"), true);
-        ListOf(check, slotIds.Where(p => p.Rank > 0 && !p.Quick).ToList(), L("Biggest gains", "Größter Gewinn"), L("Needs better or rarer mods, worth saving for", "Braucht bessere oder seltenere Mods, Sparen lohnt"), false);
+        Style.Bar(CheckWidth, 5, (float)total, Style.Brass);
+        if (ImGui.IsMouseHoveringRect(x0, new Vector2(x0.X + CheckWidth, ImGui.GetCursorScreenPos().Y)))
+            Tip(() =>
+            {
+                NoteBox.Text($"{_build.Name}, Level {Level}", NoteBox.Gold);
+                NoteBox.Note(check.Measured ? L($"{percent} of your strength with very good gear.", $"{percent} deiner Stärke mit sehr guter Ausrüstung.")
+                    : L($"{percent} of what good gear for your level would give.", $"{percent} von dem, was gute Ausrüstung für dein Level bringen würde."), 380);
+                NoteBox.Note(footer.Text, 380, NoteBox.Grey);
+                Style.Separator(380);
+                Legend();
+            });
+
+        // A warning stays visible, the usual "measured with ..." is in the hover above
+        if (footer.Colour != NoteBox.Grey) NoteBox.Note(footer.Text, CheckWidth, footer.Colour);
+        if (progress is { } busy) Progress(busy.Text, busy.Share);
+
+        Rows(check, slotIds.Where(p => p.Rank > 0 && p.Quick).ToList(), L("Quick wins", "Schnell verbessert"), L("Ordinary mods are enough for these. Cheap on the trade site.", "Hier reichen gewöhnliche Mods. Günstig auf der Handelsseite."), true);
+        Rows(check, slotIds.Where(p => p.Rank > 0 && !p.Quick).ToList(), L("Biggest gains", "Größter Gewinn"), L("The most there is to gain, but it needs better or rarer mods. Worth saving for.", "Hier ist am meisten zu holen, aber nur mit besseren oder selteneren Mods. Sparen lohnt."), false);
         UniqueList(check);
-        if (check.Quick.Count + check.Big.Count + check.Uniques.Count == 0) NoteBox.Text(L("Nothing stands out. Your gear fits your level.", "Nichts fällt auf. Deine Ausrüstung passt zu deinem Level."), NoteBox.Green);
+        if (check.Quick.Count + check.Big.Count + check.Uniques.Count == 0 && progress == null)
+            NoteBox.Text(L("Nothing stands out. Your gear fits your level.", "Nichts fällt auf. Deine Ausrüstung passt zu deinem Level."), NoteBox.Green);
 
         bool IsReal(CheckSlot p) => check.Measured && p.State.Measured;
         bool Rated(CheckSlot p) => IsReal(p) || !p.State.Unique && !p.State.Uncertain;
         bool IsGood(CheckSlot p) => IsReal(p) ? p.State.Keep || p.State.PointsFull < 5 : p.State.Share >= 0.5;
-        var good = slotIds.Where(p => p.Rank == 0 && Rated(p) && IsGood(p)).Select(p => SlotName(p.State)).ToList();
-        var later = slotIds.Where(p => p.Rank == 0 && Rated(p) && !IsGood(p)).Select(p => SlotName(p.State)).ToList();
-        var pending = slotIds.Where(p => !Rated(p)).Select(p => SlotName(p.State)).ToList();
-        Style.Separator(CheckWidth);
-        foreach (var (title, list, colour) in new[] { (L("Keep", "Behalten"), good, Style.Green), (L("Later", "Später"), later, Style.Ash), (L("Not rated", "Nicht bewertet"), pending, Style.Ash) })
+        var groups = new[]
         {
-            if (list.Count == 0) continue;
-            var x = ImGui.GetCursorPosX();
-            NoteBox.Text(title, colour);
-            ImGui.SameLine(x + 110);
-            ImGui.BeginGroup();
-            NoteBox.Note(string.Join(", ", list), CheckWidth - 110);
-            ImGui.EndGroup();
-        }
-
-        if (pending.Count > 0) NoteBox.Note(L("Uniques and items with special mods cannot be rated fairly.", "Uniques und Teile mit Sonder-Mods lassen sich nicht fair bewerten."), CheckWidth, NoteBox.Grey);
+            (L("Keep", "Behalten"), slotIds.Where(p => p.Rank == 0 && Rated(p) && IsGood(p)).Select(p => SlotName(p.State)).ToList(), Style.Green, L("Nothing much better to expect at your level.", "Auf deinem Level ist kaum Besseres drin.")),
+            (L("Later", "Später"), slotIds.Where(p => p.Rank == 0 && Rated(p) && !IsGood(p)).Select(p => SlotName(p.State)).ToList(), Style.Ash, L("Could be better, but the slots above bring more.", "Ginge besser, aber die Plätze oben bringen mehr.")),
+            (L("Not rated", "Nicht bewertet"), slotIds.Where(p => !Rated(p)).Select(p => SlotName(p.State)).ToList(), Style.Ash, L("Uniques and items with special mods cannot be rated fairly without Path of Building.", "Uniques und Teile mit Sonder-Mods lassen sich ohne Path of Building nicht fair bewerten."))
+        }.Where(g => g.Item2.Count > 0).ToList();
+        if (groups.Count == 0) return;
         Style.Separator(CheckWidth);
-        NoteBox.Note(footer.Text, CheckWidth, footer.Colour);
+        using (Style.Text(0.92f))
+            foreach (var (title, list, colour, explanation) in groups)
+            {
+                var start = ImGui.GetCursorScreenPos();
+                NoteBox.Text(title, colour);
+                ImGui.SameLine(ImGui.GetStyle().WindowPadding.X + 95);
+                ImGui.BeginGroup();
+                NoteBox.Note(string.Join(", ", list), CheckWidth - 95, NoteBox.Grey);
+                ImGui.EndGroup();
+                if (ImGui.IsMouseHoveringRect(start, new Vector2(start.X + CheckWidth, ImGui.GetItemRectMax().Y))) Tip(() => NoteBox.Note(explanation, 360));
+            }
     }
 
-    private void ListOf(GearCheck check, List<CheckSlot> slotIds, string title, string explanation, bool quick)
+    /// <summary>What the core is doing: a short line and a thin bar, the details under the mouse.</summary>
+    private void Progress(string text, float share)
+    {
+        ImGui.Dummy(new Vector2(1, 1));
+        var start = ImGui.GetCursorScreenPos();
+        using (Style.Text(0.9f)) NoteBox.Text(text, NoteBox.Gold);
+        Style.Bar(CheckWidth, 3, Math.Clamp(share, 0.01f, 1), Style.Gold);
+        if (ImGui.IsMouseHoveringRect(start, new Vector2(start.X + CheckWidth, ImGui.GetCursorScreenPos().Y)))
+            Tip(() => NoteBox.Note(L("Path of Building measures every item on your character, in its own process with low priority. The lists fill in as it goes.",
+                "Path of Building misst jedes Teil an deinem Charakter, in einem eigenen Prozess mit niedriger Priorität. Die Listen füllen sich dabei nach und nach."), 360));
+    }
+
+    /// <summary>Heading of a list. What it means is under the mouse.</summary>
+    private static void Section(string title, Vector4 colour, string explanation)
+    {
+        ImGui.Dummy(new Vector2(1, 3));
+        using (Style.Title(0.95f)) NoteBox.Text(title, colour);
+        if (ImGui.IsItemHovered()) Tip(() =>
+        {
+            NoteBox.Note(explanation, 360);
+            Style.Separator(360);
+            Legend();
+        });
+    }
+
+    private const float ButtonWidth = 58, RowGap = 6;
+
+    /// <summary>One line per slot: number, name, what it brings, trade button. What is missing is under the mouse.</summary>
+    private void Rows(GearCheck check, List<CheckSlot> slotIds, string title, string explanation, bool quick)
     {
         if (slotIds.Count == 0) return;
-        ImGui.Dummy(new Vector2(1, 4));
-        Style.Heading(title, quick ? Style.Green : Style.Gold);
-        NoteBox.Text(explanation, NoteBox.Grey);
+        Section(title, quick ? Style.Green : Style.Gold, explanation);
         foreach (var p in slotIds)
         {
-            ImGui.Dummy(new Vector2(1, 1));
-            var start = ImGui.GetCursorPos();
-            var height = ImGui.GetTextLineHeight() * 2.3f;
-            // Number as on the slot
-            var q = ImGui.GetCursorScreenPos() + new Vector2(0, 5);
+            var (start, height) = RowStart();
             var dl = ImGui.GetWindowDrawList();
-            dl.AddRectFilled(q, q + new Vector2(26), Style.Colour(quick ? Style.GreenDark : Style.IronLight));
-            dl.AddRect(q, q + new Vector2(26), Style.Colour(quick ? Style.GreenBorder : Style.BronzeLight));
-            using (Style.Bold())
+            var q = start + new Vector2(0, (height - 22) / 2);
+            dl.AddRectFilled(q, q + new Vector2(22), Style.Colour(quick ? Style.GreenDark : Style.IronLight));
+            dl.AddRect(q, q + new Vector2(22), Style.Colour(quick ? Style.GreenBorder : Style.BronzeLight));
+            using (Style.Bold(0.95f))
             {
                 var number = p.Rank.ToString();
-                dl.AddText(q + (new Vector2(26) - ImGui.CalcTextSize(number)) / 2, Style.Colour(Style.Bone), number);
+                dl.AddText(q + (new Vector2(22) - ImGui.CalcTextSize(number)) / 2, Style.Colour(Style.Bone), number);
+                dl.AddText(start + new Vector2(32, (height - ImGui.GetTextLineHeight()) / 2), Style.Colour(Style.Bone), SlotName(p.State));
             }
-
-            ImGui.SetCursorPos(start + new Vector2(38, 0));
-            ImGui.BeginGroup();
-            using (Style.Bold(1.08f)) NoteBox.Text(SlotName(p.State), NoteBox.White);
-            using (Style.Text(0.95f)) NoteBox.Text(Shorten(Shortcoming(p.State), CheckWidth - 38 - (check.Measured ? 74 : 135)), NoteBox.Red);
-            ImGui.EndGroup();
 
             // Measured: what really changes. Estimated: share of the whole gear
             var isReal = check.Measured && p.State.Measured;
-            var gain = isReal ? GainShort(p.State, quick) : $"+{Math.Max(1, check.Percent(quick ? p.State.QuickGain : p.State.Gap)):0}%";
-            using (Style.Bold(isReal ? 1 : 1.08f))
-            {
-                ImGui.SetCursorPos(start + new Vector2(CheckWidth - 74 - ImGui.CalcTextSize(gain).X, isReal ? 1 : 8));
-                NoteBox.Text(gain, quick ? NoteBox.Green : NoteBox.Gold);
-            }
-
-            if (p.Exact != null)
-            {
-                ImGui.SetCursorPos(start + new Vector2(CheckWidth - 62, 5));
-                if (Style.Button($"Trade##check{p.State.SlotId}", quick, new Vector2(62, 26))) OpenLink(p.Exact);
-                if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) OpenLink(p.Wide ?? p.Exact);
-            }
-
-            ImGui.SetCursorPos(start + new Vector2(0, height));
-            ImGui.Dummy(Vector2.Zero);
+            var gains = isReal ? Gains(quick || p.State.PointsSimple > p.State.GainFull.Points + p.State.SpeedFull ? p.State.GainSimple : p.State.GainFull, quick ? p.State.SpeedSimple : p.State.SpeedFull)
+                : [(GainKind.Estimate, Math.Max(1, check.Percent(quick ? p.State.QuickGain : p.State.Gap)))];
+            DrawColumns(gains, new Vector2(start.X + CheckWidth - ButtonWidth - 10, start.Y + height / 2));
+            var hovered = ImGui.IsMouseHoveringRect(start, start + new Vector2(CheckWidth - ButtonWidth - 4, height));
+            if (p.Exact != null) TradeAt(start, height, $"check{p.State.SlotId}", quick, () => OpenLink(p.Exact), () => OpenLink(p.Wide ?? p.Exact));
+            RowEnd(start, height);
+            if (hovered) Tip(() => RowDetails(p.State, quick, isReal));
         }
+    }
+
+    private static (Vector2 Start, float Height) RowStart()
+    {
+        ImGui.Dummy(new Vector2(1, 1));
+        return (ImGui.GetCursorScreenPos(), ImGui.GetTextLineHeight() + RowGap * 2);
+    }
+
+    private static void RowEnd(Vector2 start, float height)
+    {
+        ImGui.SetCursorScreenPos(start);
+        ImGui.Dummy(new Vector2(CheckWidth, height));
+    }
+
+    private static void TradeAt(Vector2 start, float height, string id, bool highlight, Action left, Action right)
+    {
+        ImGui.SetCursorScreenPos(new Vector2(start.X + CheckWidth - ButtonWidth, start.Y + (height - 24) / 2));
+        if (Style.Button($"Trade##{id}", highlight, new Vector2(ButtonWidth, 24))) left();
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) right();
+        if (ImGui.IsItemHovered()) Tip(() => NoteBox.Note(L("Left click: a search on the trade site within your budget. Right click: any price.", "Linksklick: Suche auf der Handelsseite in deinem Budget. Rechtsklick: jeder Preis."), 330));
+    }
+
+    private void RowDetails(SlotState s, bool quick, bool measured)
+    {
+        const float width = 380;
+        Style.Heading(SlotName(s));
+        if (measured)
+        {
+            ChipLine(L("Ordinary item", "Gewöhnliches Teil"), Gains(s.GainSimple, s.SpeedSimple), width);
+            ChipLine(L("Very good item", "Sehr gutes Teil"), Gains(s.GainFull, s.SpeedFull), width);
+        }
+
+        if (s.Missing.Take(3).Select(m => ModName(m.Text)).ToList() is { Count: > 0 } missing) NoteBox.Note(L("Missing: ", "Es fehlt: ") + string.Join(", ", missing), width, NoteBox.Red);
+        else if (s.Item == null) NoteBox.Text(L("The slot is empty.", "Der Platz ist leer."), NoteBox.Red);
+        if (s.Unique) NoteBox.Note(L($"Worn: {s.Item.UniqueName}", $"Getragen: {s.Item.UniqueName}"), width, UniqueColour);
     }
 
     /// <summary>Uniques that beat the worn item. Prices are unknown, the search on the trade site shows them.</summary>
     private void UniqueList(GearCheck check)
     {
         if (check.Uniques.Count == 0) return;
-        ImGui.Dummy(new Vector2(1, 4));
-        Style.Heading(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour);
-        NoteBox.Text(L("Measured with average rolls, the button shows the price", "Mit mittleren Werten gemessen, der Knopf zeigt den Preis"), NoteBox.Grey);
+        Section(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour, L("Measured on your character with average rolls, with the effects Path of Building itself leaves out. The Trade button shows the price.",
+            "An deinem Charakter gemessen, mit mittleren Werten und den Effekten, die Path of Building selbst auslässt. Der Trade-Knopf zeigt den Preis."));
         // With both lists above full, two are enough
         foreach (var u in check.Uniques.Take(check.Quick.Count + check.Big.Count >= 6 ? 2 : 3))
         {
-            ImGui.Dummy(new Vector2(1, 1));
-            var start = ImGui.GetCursorPos();
-            var height = ImGui.GetTextLineHeight() * 2.3f;
-            var gain = GainShort(u.Gain.Careful);
-            float gainWidth;
-            using (Style.Bold()) gainWidth = ImGui.CalcTextSize(gain).X;
-            ImGui.BeginGroup();
-            using (Style.Bold(1.08f)) NoteBox.Text(Shorten(u.Item.Name, CheckWidth - 90 - gainWidth), UniqueColour);
-            using (Style.Text(0.95f)) NoteBox.Text(Shorten(UniquePlace(check.States.First(s => s.SlotId == u.SlotId), u), CheckWidth - 74), NoteBox.Grey);
-            ImGui.EndGroup();
-            using (Style.Bold())
+            var (start, height) = RowStart();
+            var gains = Gains(u.Gain.Careful, 0);
+            var gainsWidth = DrawColumns(gains, new Vector2(start.X + CheckWidth - ButtonWidth - 10, start.Y + height / 2));
+            var x = start.X + 4;
+            var middle = start.Y + height / 2;
+            var dl = ImGui.GetWindowDrawList();
+            Icon(dl, new Vector2(x + 5, middle), 5, GainKind.Unique, Style.Colour(UniqueColour));
+            x += 18;
+            var space = CheckWidth - ButtonWidth - 22 - gainsWidth - 24 - (u.OtherHand ? 20 : 0) - (u.Gain.Open.Count > 0 ? 16 : 0);
+            using (Style.Bold(0.95f))
             {
-                ImGui.SetCursorPos(start + new Vector2(CheckWidth - 74 - gainWidth, 1));
-                NoteBox.Text(gain, NoteBox.Green);
+                var name = Shorten(u.Item.Name, space);
+                dl.AddText(new Vector2(x, middle - ImGui.GetTextLineHeight() / 2), Style.Colour(UniqueColour), name);
+                x += ImGui.CalcTextSize(name).X + 8;
             }
 
-            ImGui.SetCursorPos(start + new Vector2(CheckWidth - 62, 5));
-            if (Style.Button($"Trade##unique{u.SlotId}", false, new Vector2(62, 26))) OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, true, u.Item.Base));
-            ImGui.SetCursorPos(start + new Vector2(0, height));
-            ImGui.Dummy(Vector2.Zero);
+            if (u.OtherHand)
+            {
+                Icon(dl, new Vector2(x + 7, middle), 6, GainKind.OtherHand, Style.Colour(NoteBox.Grey));
+                x += 20;
+            }
+
+            if (u.Gain.Open.Count > 0) Icon(dl, new Vector2(x + 5, middle), 6, GainKind.Open, Style.Colour(Style.Gold));
+            var hovered = ImGui.IsMouseHoveringRect(start, start + new Vector2(CheckWidth - ButtonWidth - 4, height));
+            TradeAt(start, height, $"unique{u.SlotId}", false, () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, true, u.Item.Base)),
+                () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, false, u.Item.Base)));
+            RowEnd(start, height);
+            if (hovered) Tip(() => UniqueDetails(check.States.First(s => s.SlotId == u.SlotId), u));
         }
     }
 
-    private static string UniquePlace(SlotState s, UniqueGain u) => SlotName(s) + (u.OtherHand ? L(", your sceptre goes to the other hand", ", dein Zepter kommt in die andere Hand") : "") +
-                                                                    (u.Gain.Open.Count > 0 ? L(", plus effects without a number", ", dazu Effekte ohne Zahl") : "");
-
-    /// <summary>The two changes that matter most, losses included: "+30% damage, -12% survival".</summary>
-    private static string GainShort(PobGain g) => string.Join(", ", new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minion survival", "Minion-Überleben")) }
-        .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => $"{(x.Value > 0 ? "+" : "-")}{Math.Min(999, Math.Abs(x.Value)):0}% {x.Name}"));
-
-    /// <summary>The two most important changes: "+12% damage, +9% survival".</summary>
-    private static string GainShort(SlotState s, bool simple)
+    private static void UniqueDetails(SlotState s, UniqueGain u)
     {
-        var (g, speed) = simple || s.PointsSimple > s.GainFull.Points + s.SpeedFull ? (s.GainSimple, s.SpeedSimple) : (s.GainFull, s.SpeedFull);
-        var parts = new (double Value, double Weight, string Name)[] { (g.Damage, 1, L("damage", "Schaden")), (g.Survival, 0.5, L("survival", "Überleben")), (g.Minions, 0.25, L("minion survival", "Minion-Überleben")) }
-            .Where(x => x.Value >= 0.5).OrderByDescending(x => x.Value * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => $"+{Math.Min(999, x.Value):0}% {x.Name}").ToList();
-        if (speed >= 2 && parts.Count < 2) parts.Add(L("speed", "Tempo"));
-        return parts.Count == 0 ? L("a little", "etwas") : string.Join(", ", parts);
+        const float width = 380;
+        Style.Heading(u.Item.Name, UniqueColour);
+        NoteBox.Text(SlotName(s) + (s.Item?.UniqueName is { Length: > 0 } worn ? L($", instead of {worn}", $", statt {worn}") : ""), NoteBox.Grey);
+        ChipLine(L("Against your item", "Gegen dein Teil"), Gains(u.Gain.Careful, 0), width);
+        if (u.Gain.Estimated is { } e && Math.Abs(e.Points - u.Gain.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0), width);
+        if (u.OtherHand) NoteBox.Note(L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also."), width, NoteBox.White);
+        if (u.Gain.Open.Count > 0)
+        {
+            NoteBox.Text(L("Not in these numbers:", "Nicht in diesen Zahlen:"), NoteBox.Gold);
+            foreach (var line in u.Gain.Open.Take(4)) NoteBox.Note("  " + line, width, NoteBox.Grey);
+        }
+
+        NoteBox.Note(L("Measured with average rolls.", "Mit mittleren Werten gemessen."), width, NoteBox.Grey);
+    }
+
+    // ---------------------------------------------------------------- gains as small signs
+
+    private enum GainKind { Damage, Survival, Minions, Speed, Estimate, Unique, OtherHand, Open }
+
+    /// <summary>The two that matter most, losses included, damage first.</summary>
+    private static List<(GainKind Kind, double Value)> Gains(PobGain g, double speed)
+    {
+        if (g == null) return [];
+        var parts = new (GainKind Kind, double Value, double Weight)[] { (GainKind.Damage, g.Damage, 1), (GainKind.Survival, g.Survival, 0.5), (GainKind.Minions, g.Minions, 0.25) }
+            .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => (x.Kind, x.Value)).ToList();
+        if (speed >= 2 && parts.Count < 2) parts.Add((GainKind.Speed, speed));
+        return parts;
+    }
+
+    /// <summary>Draws the signs, ending (or starting) at the point given. Returns the width.</summary>
+    private static float DrawGains(List<(GainKind Kind, double Value)> gains, Vector2 at, bool rightAligned)
+    {
+        if (gains.Count == 0) gains = [(GainKind.Estimate, 0)];
+        using (Style.Bold(0.95f))
+        {
+            var texts = gains.Select(x => x.Kind == GainKind.Speed ? "" : x.Value == 0 && x.Kind == GainKind.Estimate ? L("a little", "etwas") : $"{(x.Value > 0 ? "+" : "−")}{Math.Min(999, Math.Abs(x.Value)):0}%").ToList();
+            var widths = gains.Select((x, i) => (x.Kind == GainKind.Estimate ? 0 : 18) + ImGui.CalcTextSize(texts[i]).X).ToList();
+            var total = widths.Sum() + 12 * (gains.Count - 1);
+            var x = rightAligned ? at.X - total : at.X;
+            var dl = ImGui.GetWindowDrawList();
+            var h = ImGui.GetTextLineHeight();
+            for (var i = 0; i < gains.Count; i++)
+            {
+                var (kind, value) = gains[i];
+                if (kind != GainKind.Estimate)
+                {
+                    Icon(dl, new Vector2(x + 7, at.Y), 6.5f, kind, Style.Colour(KindColour(kind)));
+                    x += 18;
+                }
+
+                dl.AddText(new Vector2(x, at.Y - h / 2), Style.Colour(value < 0 ? Style.Red : kind == GainKind.Estimate ? Style.Gold : Style.Green), texts[i]);
+                x += ImGui.CalcTextSize(texts[i]).X + 12;
+            }
+
+            return total;
+        }
+    }
+
+    /// <summary>Two columns, so the numbers of all rows stand under each other: damage on the left, the rest on the right. Returns the width.</summary>
+    private static float DrawColumns(List<(GainKind Kind, double Value)> gains, Vector2 rightEdge)
+    {
+        const float column = 84;
+        var left = rightEdge - new Vector2(column, 0);
+        if (gains.Count == 2)
+        {
+            DrawGains([gains[1]], rightEdge, true);
+            return DrawGains([gains[0]], left, true) + column;
+        }
+
+        return gains.Count == 1 && gains[0].Kind == GainKind.Damage ? DrawGains(gains, left, true) + column : DrawGains(gains, rightEdge, true);
+    }
+
+    /// <summary>A title on the left and the signs on the right, for hover boxes.</summary>
+    private static void ChipLine(string title, List<(GainKind Kind, double Value)> gains, float width, Vector4? colour = null)
+    {
+        var start = ImGui.GetCursorScreenPos();
+        NoteBox.Text(title, colour ?? NoteBox.Grey);
+        if (gains.Count == 0)
+        {
+            ImGui.SameLine(width - 80);
+            NoteBox.Text(L("no difference", "kein Unterschied"), NoteBox.Grey);
+            return;
+        }
+
+        DrawGains(gains, new Vector2(start.X + width, start.Y + ImGui.GetTextLineHeight() / 2), true);
+    }
+
+    private static Vector4 KindColour(GainKind kind) => kind switch
+    {
+        GainKind.Damage => Style.Fire, GainKind.Survival => Style.Cold, GainKind.Minions => Style.Chaos, GainKind.Speed => Style.Green, _ => Style.Ash
+    };
+
+    /// <summary>What the signs mean. In every hover where they matter.</summary>
+    private static void Legend()
+    {
+        foreach (var (kind, text) in new[]
+                 {
+                     (GainKind.Damage, L("damage", "Schaden")), (GainKind.Survival, L("survival: hits you can take", "Überleben: wie viel du einsteckst")),
+                     (GainKind.Minions, L("survival of your minions", "Überleben deiner Minions")), (GainKind.Speed, L("faster on foot", "schneller zu Fuß"))
+                 })
+        {
+            var p = ImGui.GetCursorScreenPos();
+            Icon(ImGui.GetWindowDrawList(), p + new Vector2(8, ImGui.GetTextLineHeight() / 2), 6.5f, kind, Style.Colour(KindColour(kind)));
+            ImGui.SetCursorScreenPos(p + new Vector2(24, 0));
+            NoteBox.Text(text, NoteBox.Grey);
+        }
+    }
+
+    private static void Polygon(ImDrawListPtr dl, uint colour, params Vector2[] points)
+    {
+        foreach (var p in points) dl.PathLineTo(p);
+        dl.PathFillConvex(colour);
+    }
+
+    /// <summary>Small signs drawn with lines, the same in every language.</summary>
+    private static void Icon(ImDrawListPtr dl, Vector2 c, float s, GainKind kind, uint colour)
+    {
+        switch (kind)
+        {
+            case GainKind.Damage: // a sword, point up and to the right
+                dl.AddLine(c + new Vector2(-s * 0.6f, s * 0.6f), c + new Vector2(s, -s), colour, 2.2f);
+                dl.AddLine(c + new Vector2(-s * 0.85f, s * 0.05f), c + new Vector2(-s * 0.05f, s * 0.85f), colour, 2.2f);
+                dl.AddLine(c + new Vector2(-s * 0.6f, s * 0.6f), c + new Vector2(-s, s), colour, 3f);
+                break;
+            case GainKind.Survival: // a shield
+                Polygon(dl, colour, c + new Vector2(-s * 0.85f, -s), c + new Vector2(s * 0.85f, -s), c + new Vector2(s * 0.85f, s * 0.05f), c + new Vector2(0, s), c + new Vector2(-s * 0.85f, s * 0.05f));
+                break;
+            case GainKind.Minions: // a skull
+                dl.AddCircleFilled(c + new Vector2(0, -s * 0.2f), s * 0.8f, colour, 16);
+                dl.AddRectFilled(c + new Vector2(-s * 0.45f, s * 0.3f), c + new Vector2(s * 0.45f, s), colour);
+                dl.AddCircleFilled(c + new Vector2(-s * 0.32f, -s * 0.2f), s * 0.22f, Style.Colour(Style.Iron), 8);
+                dl.AddCircleFilled(c + new Vector2(s * 0.32f, -s * 0.2f), s * 0.22f, Style.Colour(Style.Iron), 8);
+                break;
+            case GainKind.Speed: // two chevrons
+                foreach (var dx in new[] { -s * 0.55f, s * 0.35f })
+                {
+                    dl.AddLine(c + new Vector2(dx - s * 0.4f, -s * 0.75f), c + new Vector2(dx + s * 0.4f, 0), colour, 2.2f);
+                    dl.AddLine(c + new Vector2(dx + s * 0.4f, 0), c + new Vector2(dx - s * 0.4f, s * 0.75f), colour, 2.2f);
+                }
+
+                break;
+            case GainKind.Unique: // a diamond
+                Polygon(dl, colour, c + new Vector2(0, -s), c + new Vector2(s, 0), c + new Vector2(0, s), c + new Vector2(-s, 0));
+                break;
+            case GainKind.OtherHand: // arrows both ways
+                dl.AddLine(c + new Vector2(-s, -s * 0.4f), c + new Vector2(s, -s * 0.4f), colour, 1.8f);
+                dl.AddLine(c + new Vector2(s, -s * 0.4f), c + new Vector2(s * 0.45f, -s * 0.9f), colour, 1.8f);
+                dl.AddLine(c + new Vector2(-s, s * 0.4f), c + new Vector2(s, s * 0.4f), colour, 1.8f);
+                dl.AddLine(c + new Vector2(-s, s * 0.4f), c + new Vector2(-s * 0.45f, s * 0.9f), colour, 1.8f);
+                break;
+            case GainKind.Open: // a ring with a dot: there is more
+                dl.AddCircle(c, s, colour, 16, 1.8f);
+                dl.AddCircleFilled(c, s * 0.3f, colour, 8);
+                break;
+        }
     }
 
     /// <summary>Your item against the goal, mod by mod.</summary>
     private void ComparisonContent(SlotState s)
     {
-        const float width = 520;
+        const float width = 440;
         Style.Heading(L($"{SlotName(s)}: yours and the goal", $"{SlotName(s)}: deins und das Ziel"));
         if (s.Measured)
         {
             // Only the way up: an item weaker than your own is of no use to anybody, so it is not mentioned
             var (simple, full) = (s.GainSimple.Points + s.SpeedSimple, s.GainFull.Points + s.SpeedFull);
             foreach (var (title, g, speed, show) in new[] { (L("Ordinary item", "Gewöhnliches Teil"), s.GainSimple, s.SpeedSimple, simple > 0.5), (L("Very good item", "Sehr gutes Teil"), s.GainFull, s.SpeedFull, full > 0.5 && full > simple) })
-                if (show) Style.Line(title, PobText.Short(g) + (speed >= 2 ? L(", speed", ", Tempo") : ""), width, NoteBox.Grey, GainColour(g.Points + speed));
+                if (show) ChipLine(title, Gains(g, speed), width);
             if (simple <= 0.5 && full <= 0.5) NoteBox.Text(L("Nothing better to expect at your level. Keep it.", "Auf deinem Level ist kaum Besseres drin. Behalten."), NoteBox.Green);
-            foreach (var u in s.Uniques) Style.Line(Shorten(u.Item.Name + (u.OtherHand ? L(" + sceptre", " + Zepter") : ""), 230), GainShort(u.Gain.Careful), width, UniqueColour, NoteBox.Green);
+            foreach (var u in s.Uniques) ChipLine(Shorten(u.Item.Name + (u.OtherHand ? L(" + sceptre", " + Zepter") : ""), 230), Gains(u.Gain.Careful, 0), width, UniqueColour);
             if (s.OldUnclear && !s.Unique) NoteBox.Note(L("Your item has mods Path of Building does not know, so it may be better than measured.", "Dein Teil hat Mods, die Path of Building nicht kennt. Es kann besser sein als gemessen."), width, NoteBox.Gold);
             Style.Separator(width);
         }
@@ -282,16 +482,16 @@ public partial class EquipmentCheckCore
         var x = ImGui.GetCursorPosX();
         void Columns(string a, string b, string c, string d, Vector4 fa, Vector4 fb, float? share)
         {
-            NoteBox.Text(a.Length == 0 ? " " : Shorten(a, 200), fa);
-            ImGui.SameLine(x + 210);
+            NoteBox.Text(a.Length == 0 ? " " : Shorten(a, 170), fa);
+            ImGui.SameLine(x + 178);
             NoteBox.Text(b, fb);
             if (share is { } w)
             {
-                ImGui.SameLine(x + 290);
-                Style.Bar(110, 8, w, w >= 0.9f ? Style.Green : w >= 0.4f ? Style.Gold : Style.Red);
+                ImGui.SameLine(x + 240);
+                Style.Bar(90, 7, w, w >= 0.9f ? Style.Green : w >= 0.4f ? Style.Gold : Style.Red);
             }
 
-            ImGui.SameLine(x + 455 - ImGui.CalcTextSize(c).X);
+            ImGui.SameLine(x + 385 - ImGui.CalcTextSize(c).X);
             NoteBox.Text(c, Style.Ash);
             ImGui.SameLine(x + width - ImGui.CalcTextSize(d).X);
             NoteBox.Text(d, Style.Ash);
@@ -300,7 +500,7 @@ public partial class EquipmentCheckCore
         Columns("", L("yours", "deins"), L("goal", "Ziel"), L("counts", "zählt"), Style.Ash, Style.Ash, null);
         Style.Separator(width);
         // Shows what makes up the goal and what your own item already has of it
-        foreach (var m in s.Mods.Where(m => m.Weight >= s.Ideal * 0.05 || m.Points >= s.Ideal * 0.04).Take(9))
+        foreach (var m in s.Mods.Where(m => m.Weight >= s.Ideal * 0.05 || m.Points >= s.Ideal * 0.04).Take(7))
         {
             var reason = m.Id is "grund" or "dps";
             var share = (float)Math.Clamp(m.Has / Math.Max(0.01, m.Goal), 0, 1);
@@ -312,9 +512,9 @@ public partial class EquipmentCheckCore
         if (s.Uncertain)
             NoteBox.Note(L($"{s.SpecialMods} special mods on your item are not in the list. It is probably better than this number.", $"{s.SpecialMods} Sonder-Mods auf deinem Teil stehen nicht in der Liste. Es ist wohl besser, als die Zahl sagt."), width, NoteBox.Gold);
         // Measured, the two lines at the top say it better. A second number from an estimate would only contradict them
-        NoteBox.Note((s.Measured ? "" : L($"Yours reaches {s.Share * 100:0}% of a good item for your level. ", $"Deins erreicht {s.Share * 100:0}% von einem guten Teil für dein Level. ")) +
-                       (s.GoalItem is { Name.Length: > 0 } z && Defences.IsArmourPiece(s.ItemClass) ? L($"A good base: {z.Name}. ", $"Eine gute Basis: {z.Name}. ") : "") +
-                       L("An item has room for three prefixes and three suffixes, never for all of these.", "Auf ein Teil passen drei Präfixe und drei Suffixe, nie alles zugleich."), width, NoteBox.Grey);
+        var hint = (s.Measured ? "" : L($"Yours reaches {s.Share * 100:0}% of a good item for your level. ", $"Deins erreicht {s.Share * 100:0}% von einem guten Teil für dein Level. ")) +
+                   (s.GoalItem is { Name.Length: > 0 } z && Defences.IsArmourPiece(s.ItemClass) ? L($"A good base: {z.Name}.", $"Eine gute Basis: {z.Name}.") : "");
+        if (hint.Length > 0) NoteBox.Note(hint, width, NoteBox.Grey);
     }
 
     /// <summary>A worn unique: why it stays, or why not, and what the numbers leave out.</summary>
