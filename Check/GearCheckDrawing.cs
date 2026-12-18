@@ -320,11 +320,12 @@ public partial class EquipmentCheckCore
             TradeAt(start, height, $"unique{u.SlotId}", false, () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, true, u.Item.Base)),
                 () => OpenLink(TradeSearch.ForUnique(u.Item.Name, CurrentTradeOptions() with { MaxPrice = 0 }, false, u.Item.Base)));
             RowEnd(start, height);
-            if (hovered) Tip(() => UniqueDetails(check.States.First(s => s.SlotId == u.SlotId), u));
+            if (hovered) Tip(() => UniqueDetails(check.States.First(s => s.SlotId == u.SlotId), u, check.States.FirstOrDefault(s => s.SlotId == "Offhand1" && s.Item != null)));
         }
     }
 
-    private static void UniqueDetails(SlotState s, UniqueGain u)
+    /// <param name="offhand">What is held in the other hand now, null if nothing</param>
+    private static void UniqueDetails(SlotState s, UniqueGain u, SlotState offhand)
     {
         const float width = 380;
         Style.Heading(u.Item.Name, UniqueColour);
@@ -332,7 +333,10 @@ public partial class EquipmentCheckCore
         ChipLine(L("Against your item", "Gegen dein Teil"), Gains(u.Gain.Careful, 0), width);
         if (u.Item.Boss is { } boss) NoteBox.Note(L($"Drops only from {boss}. Often expensive, check the price first.", $"Fällt nur bei {boss}. Oft teuer, prüf zuerst den Preis."), width, NoteBox.Gold);
         if (u.Gain.Estimated is { } e && Math.Abs(e.Points - u.Gain.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0), width);
-        if (u.OtherHand) NoteBox.Note(L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also."), width, NoteBox.White);
+        if (u.OtherHand)
+            NoteBox.Note(offhand == null ? L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also.")
+                : L($"Your sceptre goes to the other hand, so its Spirit stays. Your {SlotName(offhand)} has to go, the numbers count that.",
+                    $"Dein Zepter kommt in die andere Hand, sein Spirit bleibt. Dafür fällt dein {SlotName(offhand)} weg, das ist eingerechnet."), width, NoteBox.White);
         if (u.Gain.Open.Count > 0)
         {
             NoteBox.Text(L("Not in these numbers:", "Nicht in diesen Zahlen:"), NoteBox.Gold);

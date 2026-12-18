@@ -138,6 +138,9 @@ end
 -- "Only for Banners": nothing this character misses.
 local function forOthers(text) return text:find("^Only ") ~= nil end
 local function isDrawback(made) return tostring(made.why or made.text or ""):lower():find("^a drawback") ~= nil end
+-- Pure luck: "50% chance to Avoid Death" saves one hit in two that would kill. On average that is one more hit, but it does
+-- not make the hardest hit you can take any harder. So it only counts with what depends on the fight, not for sure.
+local function isLuck(line) return line:find("chance to Avoid Death", 1, true) ~= nil end
 
 -- Puts a unique item into a slot. `calc` is the what-if calculator.
 -- Returns the result that is sure, the one with estimates (the same table if there are none), the open lines, and whether one
@@ -167,7 +170,7 @@ function M.measure(calc, slotName, item)
 			averaged = averaged or made.average or share < 1
 			local put = made.mods and effects.scaled(made.mods, share) or nil
 			if put and raised > 0 and not line:find("%d") then put = times(put, 1 / (1 + raised)) end
-			if made.estimate then
+			if made.estimate or isLuck(rolled) then
 				guess[index] = put
 				addUp(guessAdds, made.adds)
 			else

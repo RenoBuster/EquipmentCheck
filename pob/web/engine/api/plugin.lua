@@ -432,9 +432,16 @@ end
 -- The worn items as they were measured last, by slot. Hundreds of items are compared with the same one.
 local wornCache = { }
 
+-- An item tried in the main hand takes both hands for Path of Building if its type is missing from weaponTypeInfo, and
+-- Sceptres are: the Focus or shield in the other hand was left out. Sceptres have no weapon data, so only that check reads it.
+local function sceptreTakesOneHand()
+	if data and data.weaponTypeInfo and not data.weaponTypeInfo.Sceptre then data.weaponTypeInfo.Sceptre = { oneHand = true, melee = false, label = "Sceptre" } end
+end
+
 api.register("plugin.load", function(params)
 	local notes = { }
 	wornCache = { }
+	sceptreTakesOneHand()
 	currentLevel = tonumber(params.level) or 1
 	local xml, nodes, unknownSummons = buildXml(params, notes)
 	local function load()

@@ -323,7 +323,8 @@ await Group("core", async () =>
     string Amulet(string line) => "Rarity: UNIQUE\nTest\nAzure Amulet\nItem Level: 80\nQuality: 0\nImplicits: 0\n" + line;
     var none = await Gain("Amulet1", Amulet("+1 to Strength"), amulet);
     var lives = await Gain("Amulet1", Amulet("50% chance to Avoid Death from Hits"), amulet);
-    Test("an effect Path of Building does not know counts, within reason", lives is { Error: null, Open.Count: 0 } && lives.Survival > none.Survival + 30 && lives.Survival < none.Survival + 110, $"{none.Survival:0.0} without, {lives.Survival:0.0} with it");
+    Test("an effect Path of Building does not know counts, within reason", lives is { Error: null, Open.Count: 0, Estimated: { } e } && e.Survival > none.Survival + 30 && e.Survival < none.Survival + 110, $"{none.Survival:0.0} without, {lives.Estimated?.Survival:0.0} with it");
+    Test("a chance not to die is luck: it counts with the fight, not for sure", Math.Abs(lives.Survival - none.Survival) < 1 && lives.Careful.Survival < none.Survival + 1, $"{lives.Survival:0.0} for sure");
     var luck = await Gain("Amulet1", Amulet("This line exists nowhere"), amulet);
     Test("what has no number is named", luck.Open.SequenceEqual(["This line exists nowhere"]) && luck.Unread == 1, string.Join("; ", luck.Open));
     var backwards = await Gain("Amulet1", amulet, Amulet("This line exists nowhere"));
@@ -333,6 +334,10 @@ await Group("core", async () =>
     var mace = core.Uniques().First(u => u.SlotIds.Contains(PobText.OtherHand));
     var (instead, beside) = (await Gain("Weapon1", mace.Text, PobText.From(worn["Weapon1"])), await Gain(PobText.OtherHand, mace.Text, PobText.From(worn["Weapon1"])));
     Test("the sceptre in the other hand keeps its Spirit", instead.Error == null && beside.Error == null && beside.Damage > instead.Damage, $"{mace.Name}: {PobText.Short(instead)} alone, {PobText.Short(beside)} with the sceptre");
+    // The focus stays beside a mace in the main hand, and goes when the sceptre takes its place. A sceptre tried in the main hand keeps it too
+    var sameSceptre = await Gain("Weapon1", PobText.From(worn["Weapon1"]) + "\n", PobText.From(worn["Weapon1"]));
+    Test("the focus counts: beside a mace it stays, for the sceptre it goes", beside.Survival < -0.5 && beside.Survival < instead.Survival - 0.5 && Math.Abs(sameSceptre.Survival) < 0.01,
+        $"{instead.Survival:0.0} alone, {beside.Survival:0.0} with the sceptre, {sameSceptre.Survival:0.00} for the same sceptre");
     Test("afterwards the character is the same as before", (await Gain("Amulet1", better + "\n", amulet)).Damage is var again && Math.Abs(again - gain.Damage) < 100 && Math.Abs((await Gain("Ring1", PobText.From(worn["Ring1"]), PobText.From(worn["Ring1"]))).Points) < 0.01, $"{again:0.0}");
 
     // Spectres: the gem does not say which monster it is
