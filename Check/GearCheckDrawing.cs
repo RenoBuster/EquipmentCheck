@@ -288,8 +288,8 @@ public partial class EquipmentCheckCore
         Style.Heading(SlotName(s));
         if (measured)
         {
-            ChipLine(L("Ordinary item", "Gewöhnliches Teil"), Gains(s.GainSimple, s.SpeedSimple), width);
-            ChipLine(L("Very good item", "Sehr gutes Teil"), Gains(s.GainFull, s.SpeedFull), width);
+            ChipLine(L("Ordinary item", "Gewöhnliches Teil"), Gains(s.GainSimple, s.SpeedSimple, true), width);
+            ChipLine(L("Very good item", "Sehr gutes Teil"), Gains(s.GainFull, s.SpeedFull, true), width);
             if (HandNote(s, GearCheck.IsTwoHanded(s.ItemClass) || s.ItemClass == "Bow", s.ItemClass == "Bow", offhand) is { } hands) NoteBox.Note(hands, width, NoteBox.White);
         }
 
@@ -351,9 +351,9 @@ public partial class EquipmentCheckCore
         const float width = 380;
         Style.Heading(u.Item.Name, UniqueColour);
         NoteBox.Text(SlotName(s) + (s.Item?.UniqueName is { Length: > 0 } worn ? L($", instead of {worn}", $", statt {worn}") : ""), NoteBox.Grey);
-        ChipLine(L("Against your item", "Gegen dein Teil"), Gains(u.Gain.Careful, 0), width);
+        ChipLine(L("Against your item", "Gegen dein Teil"), Gains(u.Gain.Careful, 0, true), width);
         if (u.Item.Boss is { } boss) NoteBox.Note(L($"Drops only from {boss}. Often expensive, check the price first.", $"Fällt nur bei {boss}. Oft teuer, prüf zuerst den Preis."), width, NoteBox.Gold);
-        if (u.Gain.Estimated is { } e && Math.Abs(e.Points - u.Gain.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0), width);
+        if (u.Gain.Estimated is { } e && Math.Abs(e.Points - u.Gain.Points) >= 1) ChipLine(L("with what depends on the fight", "mit dem, was vom Kampf abhängt"), Gains(e, 0, true), width);
         if (u.OtherHand)
             NoteBox.Note(offhand == null ? L("Your sceptre goes to the other hand, so its Spirit stays.", "Dein Zepter kommt in die andere Hand, sein Spirit bleibt also.")
                 : L($"Your sceptre goes to the other hand, so its Spirit stays. Your {SlotName(offhand)} has to go, the numbers count that.",
@@ -372,13 +372,16 @@ public partial class EquipmentCheckCore
 
     private enum GainKind { Damage, Survival, Minions, Speed, Estimate, Unique, OtherHand, Open, Boss }
 
-    /// <summary>The two that matter most, losses included, damage first.</summary>
-    private static List<(GainKind Kind, double Value)> Gains(PobGain g, double speed)
+    /// <summary>The two that matter most, damage first. A loss of 3% or more is never hidden behind a smaller gain. In hovers all of them.</summary>
+    private static List<(GainKind Kind, double Value)> Gains(PobGain g, double speed, bool every = false)
     {
         if (g == null) return [];
-        var parts = new (GainKind Kind, double Value, double Weight)[] { (GainKind.Damage, g.Damage, 1), (GainKind.Survival, g.Survival, 0.5), (GainKind.Minions, g.Minions, 0.25) }
-            .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).Take(2).OrderByDescending(x => x.Weight).Select(x => (x.Kind, x.Value)).ToList();
-        if (speed >= 2 && parts.Count < 2) parts.Add((GainKind.Speed, speed));
+        var all = new (GainKind Kind, double Value, double Weight)[] { (GainKind.Damage, g.Damage, 1), (GainKind.Survival, g.Survival, 0.5), (GainKind.Minions, g.Minions, 0.25) }
+            .Where(x => Math.Abs(x.Value) >= 0.5).OrderByDescending(x => Math.Abs(x.Value) * x.Weight).ToList();
+        var shown = all.Take(every ? 3 : 2).ToList();
+        if (all.Skip(shown.Count).Where(x => x.Value <= -3).ToList() is [var loss, ..] && shown.LastOrDefault(x => x.Value > 0) is { Weight: > 0 } weaker) shown[shown.IndexOf(weaker)] = loss;
+        var parts = shown.OrderByDescending(x => x.Weight).Select(x => (x.Kind, x.Value)).ToList();
+        if (speed >= 2 && parts.Count < (every ? 3 : 2)) parts.Add((GainKind.Speed, speed));
         return parts;
     }
 
