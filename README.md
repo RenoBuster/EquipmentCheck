@@ -28,7 +28,7 @@ It only displays things. It never clicks, types, buys or sends anything, and it 
 
 <img src="docs/goal.png" width="750" alt="Comparison of a worn amulet with the goal">
 
-**Unique items.** Every unique you could wear is measured on your character, with effects that Path of Building itself leaves out. The gear check names the ones that beat your item, a weapon also with your sceptre moved to the other hand. A unique you wear is only called weak if nothing speaks for it any more, and what no number contains is listed by name. A suggestion is a lead, not a promise: average rolls, and some effects can only be estimated. Check the item before you buy.
+**Unique items** (experimental). Every unique you could wear is measured on your character, with effects that Path of Building itself leaves out. The gear check names the ones that beat your item, a weapon also with your sceptre moved to the other hand. A unique you wear is only called weak if nothing speaks for it any more, and what no number contains is listed by name. A suggestion is a lead, not a promise: average rolls, and some effects can only be estimated. Check the item before you buy.
 
 **Find it on the trade site.** One click opens the finished search. The hint shows what it looks for and why: mods by their value for your character, resistances you are short of, your level and a budget.
 
