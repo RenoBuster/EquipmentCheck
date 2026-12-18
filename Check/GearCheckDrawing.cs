@@ -190,11 +190,12 @@ public partial class EquipmentCheckCore
             var p = ImGui.GetCursorScreenPos();
             using (Style.Text(0.8f))
             {
-                var size = ImGui.CalcTextSize(tag) + new Vector2(10, 2);
+                var padding = new Vector2(7, 4);
+                var size = ImGui.CalcTextSize(tag) + padding * 2;
                 var top = p + new Vector2(0, (end.Y - start.Y - size.Y) / 2);
                 var dl = ImGui.GetWindowDrawList();
                 dl.AddRect(top, top + size, Style.Colour(Style.Gold with { W = 0.6f }));
-                dl.AddText(top + new Vector2(5, 1), Style.Colour(Style.Gold), tag);
+                dl.AddText(top + padding, Style.Colour(Style.Gold), tag);
                 ImGui.Dummy(size);
                 end = ImGui.GetItemRectMax();
             }
