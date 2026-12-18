@@ -263,6 +263,7 @@ public partial class EquipmentCheckCore
         if (check.Uniques.Count == 0) return;
         Section(L("Uniques worth a look", "Lohnende Uniques"), UniqueColour, L("Measured on your character with average rolls, with the effects Path of Building itself leaves out. The Trade button shows the price.",
             "An deinem Charakter gemessen, mit mittleren Werten und den Effekten, die Path of Building selbst auslässt. Der Trade-Knopf zeigt den Preis."));
+        Disclaimer(CheckWidth);
         // With both lists above full, two are enough
         foreach (var u in check.Uniques.Take(check.Quick.Count + check.Big.Count >= 6 ? 2 : 3))
         {
@@ -311,7 +312,41 @@ public partial class EquipmentCheckCore
             foreach (var line in u.Gain.Open.Take(4)) NoteBox.Note("  " + line, width, NoteBox.Grey);
         }
 
-        NoteBox.Note(L("Measured with average rolls.", "Mit mittleren Werten gemessen."), width, NoteBox.Grey);
+        Style.Separator(width);
+        Disclaimer(width);
+    }
+
+    /// <summary>
+    /// Uniques are measured with average rolls, and not every effect can be calculated. A suggestion is a lead, never a promise,
+    /// so this stands where nobody can miss it.
+    /// </summary>
+    private static void Disclaimer(float width)
+    {
+        const float pad = 8, iconSpace = 30;
+        ImGui.Dummy(new Vector2(1, 2));
+        var start = ImGui.GetCursorScreenPos();
+        var dl = ImGui.GetWindowDrawList();
+        dl.ChannelsSplit(2);
+        dl.ChannelsSetCurrent(1);
+        ImGui.SetCursorScreenPos(start + new Vector2(iconSpace + pad, pad));
+        ImGui.BeginGroup();
+        using (Style.Bold(0.92f)) NoteBox.Text(L("A lead, not a promise", "Ein Hinweis, kein Versprechen"), Style.Gold);
+        using (Style.Text(0.92f))
+            NoteBox.Note(L("Average rolls, some effects estimated or missing. Check item and price before you buy.",
+                "Mittlere Werte, manche Effekte sind geschätzt oder fehlen. Prüf Teil und Preis, bevor du kaufst."), width - iconSpace - pad * 2, Style.Sand);
+        ImGui.EndGroup();
+        var end = new Vector2(start.X + width, ImGui.GetItemRectMax().Y + pad);
+        dl.ChannelsSetCurrent(0);
+        dl.AddRectFilled(start, end, Style.Colour(Style.BronzeDark with { W = 0.85f }));
+        dl.AddRect(start, end, Style.Colour(Style.Gold with { W = 0.7f }), 0, 1.5f);
+        // A warning sign: triangle with an exclamation mark
+        var c = new Vector2(start.X + pad + 11, start.Y + (end.Y - start.Y) / 2);
+        Polygon(dl, Style.Colour(Style.Gold), c + new Vector2(0, -11), c + new Vector2(12, 10), c + new Vector2(-12, 10));
+        dl.AddLine(c + new Vector2(0, -4), c + new Vector2(0, 3), Style.Colour(Style.Iron), 2.4f);
+        dl.AddCircleFilled(c + new Vector2(0, 6.5f), 1.6f, Style.Colour(Style.Iron), 8);
+        dl.ChannelsMerge();
+        ImGui.SetCursorScreenPos(new Vector2(start.X, end.Y + 2));
+        ImGui.Dummy(Vector2.Zero);
     }
 
     // ---------------------------------------------------------------- gains as small signs
