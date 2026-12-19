@@ -47,6 +47,22 @@ public partial class EquipmentCheckCore
         foreach (var m in _gear) DrawGearFrame(m.Element.GetClientRect(), m.Rating, m.Better && Settings.Gear.Compare);
     }
 
+    /// <summary>
+    /// Over an item of a corpse or a pile: what it is worth to you and on the market. Also when the game does not report the
+    /// item under the mouse, which happens in windows ExileCore2 does not know.
+    /// </summary>
+    private bool DrawCorpseHint()
+    {
+        if (!IsOpen(_corpse) || _corpseItems.FirstOrDefault(t => IsUnderMouse(t.Element.GetClientRect())) is not { } part) return false;
+        DrawNoteBox("gear", () =>
+        {
+            if (part.Rating is { } bt) GearContent(bt, false, WornFor(bt), WornItem(bt));
+            else Style.Heading(part.Data.DisplayName);
+            TradeEstimateContent(part.TradeEstimate, part.Rating?.Hits.Select(t => t.Mod).ToList());
+        });
+        return true;
+    }
+
     private bool DrawGearHint(Entity item)
     {
         CheckGearState();
@@ -56,15 +72,7 @@ public partial class EquipmentCheckCore
             return true;
         }
 
-        if (IsOpen(_corpse) && _corpseItems.FirstOrDefault(t => IsUnderMouse(t.Element.GetClientRect())) is { } part)
-        {
-            DrawNoteBox("gear", () =>
-            {
-                if (part.Rating is { } bt) GearContent(bt, false, WornFor(bt), WornItem(bt));
-                TradeEstimateContent(part.TradeEstimate, part.Rating?.Hits.Select(t => t.Mod).ToList());
-            });
-            return true;
-        }
+        if (DrawCorpseHint()) return true;
 
         ReadWorn();
         var pob = _wornAddresses.Contains(item.Address) ? null : PobFor(PobItem(item), true);

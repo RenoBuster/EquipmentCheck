@@ -97,7 +97,9 @@ public partial class EquipmentCheckCore : BaseSettingsPlugin<EquipmentCheckSetti
             if (Settings.Trade.Show) Safely("Trade", () => DrawTrade(ui));
             if (Settings.Gear.Hover) Safely("Hover hint", () =>
             {
-                if (!Hud.IsOpen(ui.TreePanel) && _reader.ItemUnderMouse() is { } item) DrawGearHint(item);
+                if (Hud.IsOpen(ui.TreePanel)) return;
+                if (_reader.ItemUnderMouse() is { } item) DrawGearHint(item);
+                else DrawCorpseHint();
             });
         }
 

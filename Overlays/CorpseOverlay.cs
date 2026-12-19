@@ -25,6 +25,7 @@ public partial class EquipmentCheckCore
     private readonly Dictionary<long, (int Attempt, long LastUsed)> _windowsChecked = [];
     private Element _corpse;
     private bool _corpseChoice; // a pile to take items from, not a corpse
+    private long _corpseLogged; // the window whose items were written to the log
     private List<CorpseItem> _corpseItems = [];
     private int _corpseRead = -1;
 
@@ -49,6 +50,13 @@ public partial class EquipmentCheckCore
             ReadWorn();
             _corpseItems = ReadCorpse(_corpse);
             _corpseRead = _corpseItems.Count;
+            if (_corpseLogged != _corpse.Address)
+            {
+                // Once per window: what was read. Without it nobody can tell why nothing is marked
+                _corpseLogged = _corpse.Address;
+                LogMessage($"{_corpseItems.Count} items read, {_corpseItems.Count(t => t.Rating is { Tier: > 0 })} fit the build, {_corpseItems.Count(t => t.TradeEstimate.Tier > 0)} might sell:\n" +
+                    string.Join("\n", _corpseItems.Select(t => $"  {t.Data.ItemClass} {t.Data.DisplayName}: {t.Data.Mods.Count} mods, build {t.Rating?.Tier ?? 0}, sell {t.TradeEstimate.Tier} ({t.TradeEstimate.Points:0.0})")));
+            }
         }
 
         foreach (var t in _corpseItems)
