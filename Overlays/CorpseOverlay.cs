@@ -28,8 +28,6 @@ public partial class EquipmentCheckCore
     private long _corpseLogged; // the window whose items were written to the log
     private long _corpseLast; // the window found last: looked at again without waiting, it may open again any moment
     private readonly HashSet<long> _windowsReported = []; // windows with gear that were not recognised, written to the log once
-    private bool _corpseHidden; // the items of the window only count when hidden ones are looked at too
-    private bool _corpseDumped; // the structure of a pile window was written to the log once
     private List<CorpseItem> _corpseItems = [];
     private int _corpseRead = -1;
 
@@ -92,7 +90,7 @@ public partial class EquipmentCheckCore
     {
         var options = CurrentTradeOptions();
         var result = new List<CorpseItem>();
-        foreach (var (element, item) in Gear(window, _corpseChoice ? Pile : 12, _corpseHidden))
+        foreach (var (element, item) in Gear(window, _corpseChoice ? Pile : 12))
         {
             if (_reader.ReadGear(item) is not { } data) continue;
             var b = RateGear(item);
@@ -126,7 +124,6 @@ public partial class EquipmentCheckCore
 
     private (Element Window, bool Choice) FindCorpse(IngameUIElements ui)
     {
-        _corpseHidden = false;
         var screen = GameController.Window.GetWindowRectangleTimeCache;
         var known = new (string Name, Element Window)[]
             {
@@ -161,31 +158,9 @@ public partial class EquipmentCheckCore
             var parts = Gear(child, Pile);
             if (IsCorpse(parts)) return (child, false);
             // The window found before is the same kind when it opens again, even if its line now reads differently
-            if (parts.Count >= 2 && (IsChoice(child) || child.Address == _corpseLast))
-            {
-                if (!_corpseDumped)
-                {
-                    _corpseDumped = true;
-                    LogMessage("Structure of the window:\n" + Structure(child));
-                }
-
-                return (child, true);
-            }
-
-            // Opened a second time, the game shows the items without the elements in between saying so. Then they are taken
-            // from where they lie, inside the window
-            if (child.Address == _corpseLast && parts.Count < 2)
-            {
-                var hidden = Gear(child, Pile, true);
-                if (_windowsReported.Add(child.Address))
-                    LogMessage($"The window found before is open again at {child.PathFromRoot}: {parts.Count} items visible, {hidden.Count} counting hidden ones. Structure:\n" + Structure(child));
-                if (hidden.Count >= 2)
-                {
-                    _corpseHidden = true;
-                    return (child, true);
-                }
-            }
-
+            if (parts.Count >= 2 && (IsChoice(child) || child.Address == _corpseLast)) return (child, true);
+            if (child.Address == _corpseLast && parts.Count < 2 && _windowsReported.Add(child.Address))
+                LogMessage($"The window found before is open again at {child.PathFromRoot}, but only {parts.Count} items are visible in it");
             if (parts.Count >= 2 && _windowsReported.Add(child.Address))
                 LogMessage($"Window with {parts.Count} items not recognised at {child.PathFromRoot}, its line: \"{child.FindChildRecursive("Take ", true)?.TextNoTags ?? "none"}\"");
         }
@@ -206,58 +181,26 @@ public partial class EquipmentCheckCore
     }
 
     /// <summary>All visible gear in a window, up to one more than <paramref name="most"/>. Limited, so large windows do not slow the game down.</summary>
-    /// <param name="hidden">Also below elements that say they are hidden. Then only items lying inside the window count</param>
-    private static List<(Element Element, Entity Item)> Gear(Element window, int most = 12, bool hidden = false)
+    private static List<(Element Element, Entity Item)> Gear(Element window, int most = 12)
     {
         var result = new List<(Element, Entity)>();
         var pending = new Queue<(Element Element, int Deep)>();
-        var area = hidden ? window.GetClientRect() : default;
         pending.Enqueue((window, 0));
         for (var n = 0; pending.Count > 0 && n < 500 + 20 * most && result.Count <= most; n++)
         {
             var (e, depth) = pending.Dequeue();
             if (e.Type == ElementType.InventoryItem)
             {
-                if (e.AsObject<NormalInventoryItem>()?.Item is { Address: not 0 } item && item.Path?.StartsWith("Metadata/Items", StringComparison.OrdinalIgnoreCase) == true &&
-                    (!hidden || e.GetClientRect() is var r && r.Width > 10 && r.Height > 10 && area.Contains(r.Center)))
-                    result.Add((e, item));
+                if (e.AsObject<NormalInventoryItem>()?.Item is { Address: not 0 } item && item.Path?.StartsWith("Metadata/Items", StringComparison.OrdinalIgnoreCase) == true) result.Add((e, item));
                 continue;
             }
 
-            if (depth >= (hidden ? 10 : 8) || e.ChildCount is <= 0 or > 200) continue;
+            if (depth >= 8 || e.ChildCount is <= 0 or > 200) continue;
             foreach (var child in e.Children ?? [])
-                if (child is { Address: not 0 } && (hidden || child.IsVisibleLocal)) pending.Enqueue((child, depth + 1));
+                if (child is { Address: not 0, IsVisibleLocal: true }) pending.Enqueue((child, depth + 1));
         }
 
         return result;
-    }
-
-    /// <summary>The tree of a window for the log, as far as it has children or items: to see where the items are.</summary>
-    private static string Structure(Element window)
-    {
-        var lines = new List<string>();
-        var pending = new Queue<(Element Element, string Path, int Deep)>();
-        pending.Enqueue((window, "", 0));
-        while (pending.Count > 0 && lines.Count < 60)
-        {
-            var (e, path, depth) = pending.Dequeue();
-            var item = e.Type == ElementType.InventoryItem ? e.AsObject<NormalInventoryItem>()?.Item?.Path : null;
-            if (e.ChildCount > 0 || item != null)
-            {
-                var r = e.GetClientRect();
-                lines.Add($"  {(path.Length == 0 ? "." : path)} {e.Type} visible {e.IsVisibleLocal} children {e.ChildCount} at {r.X:0},{r.Y:0} {r.Width:0}x{r.Height:0}{(item != null ? " item " + item[(item.LastIndexOf('/') + 1)..] : "")}");
-            }
-
-            if (depth >= 10 || e.ChildCount is <= 0 or > 200) continue;
-            var i = 0;
-            foreach (var child in e.Children ?? [])
-            {
-                if (child is { Address: not 0 }) pending.Enqueue((child, path + "/" + i, depth + 1));
-                i++;
-            }
-        }
-
-        return string.Join("\n", lines);
     }
 
     /// <summary>For the diagnostics button: which windows are open, in case the corpse window is not recognised.</summary>
