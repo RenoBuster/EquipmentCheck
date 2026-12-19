@@ -174,12 +174,13 @@ public partial class EquipmentCheckCore
         Style.Sign(h.PriceExalted is { } p ? $"{p:0.#} ex" : h.Signs, new Vector2(r.Right - 5, r.Y + 5), new Vector2(1, 0), Style.Gold, r.Width < 90 ? 0.85f : 1, true);
     }
 
-    private void DrawCorpseVerdict(RectangleF window, List<string> forYou, List<string> sell)
+    /// <param name="choice">A pile you take one item from: the best is named as the pick</param>
+    private void DrawCorpseVerdict(RectangleF window, List<string> forYou, List<string> sell, bool choice = false)
     {
         var columns = new List<(string Title, string Text, Vector4 Colour)>();
-        if (forYou.Count > 0) columns.Add((L("For you", "Für dich"), string.Join(", ", forYou), Style.Green));
-        if (sell.Count > 0) columns.Add((L("To sell", "Zum Verkaufen"), string.Join(", ", sell), Style.Gold));
-        if (columns.Count == 0) columns.Add((L("Corpse", "Leiche"), L("Nothing special in here", "Hier ist nichts Besonderes dabei"), Style.Ash));
+        if (forYou.Count > 0) columns.Add((choice ? L("Best for you", "Am besten für dich") : L("For you", "Für dich"), string.Join(", ", forYou), Style.Green));
+        if (sell.Count > 0) columns.Add((choice ? L("Most valuable", "Am wertvollsten") : L("To sell", "Zum Verkaufen"), string.Join(", ", sell), Style.Gold));
+        if (columns.Count == 0) columns.Add((choice ? L("Choice", "Auswahl") : L("Corpse", "Leiche"), L("Nothing special in here", "Hier ist nichts Besonderes dabei"), Style.Ash));
 
         float Width((string Title, string Text, Vector4 Colour) s)
         {

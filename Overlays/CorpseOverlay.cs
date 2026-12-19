@@ -13,8 +13,9 @@ using static PluginShared.Texts;
 
 namespace EquipmentCheck;
 
-// "Corpse" window: the gear of a defeated leader (league Conquerors of Wraeclast).
-// ExileCore2 does not know this window. It is recognised by the fact that it shows gear on single slots.
+// "Corpse" window: the gear of a defeated leader (league Conquerors of Wraeclast). And windows where you pick items from a
+// pile, such as "War Provisions" with "Take 1 item". ExileCore2 knows neither. A corpse is recognised by gear on single slots,
+// a pile by the line that says how many items to take.
 public partial class EquipmentCheckCore
 {
     private record CorpseItem(Element Element, ItemData Data, Rating Rating, bool Better, bool Wearable, TradeEstimate TradeEstimate, TradeLink Price);
@@ -23,6 +24,7 @@ public partial class EquipmentCheckCore
     private readonly Stopwatch _corpseSearchClock = new();
     private readonly Dictionary<long, (int Attempt, long LastUsed)> _windowsChecked = [];
     private Element _corpse;
+    private bool _corpseChoice; // a pile to take items from, not a corpse
     private List<CorpseItem> _corpseItems = [];
     private int _corpseRead = -1;
 
@@ -34,10 +36,10 @@ public partial class EquipmentCheckCore
             _corpseItems = [];
             if (_corpseSearchClock.IsRunning && _corpseSearchClock.ElapsedMilliseconds < 300) return;
             _corpseSearchClock.Restart();
-            _corpse = FindCorpse(ui);
+            (_corpse, _corpseChoice) = FindCorpse(ui);
             if (_corpse == null) return;
             _corpseClock.Reset();
-            LogMessage($"Corpse window found at {_corpse.PathFromRoot}");
+            LogMessage($"{(_corpseChoice ? "Window to take items from" : "Corpse window")} found at {_corpse.PathFromRoot}");
         }
 
         if (!_corpseClock.IsRunning || _corpseClock.ElapsedMilliseconds > 500)
@@ -56,11 +58,12 @@ public partial class EquipmentCheckCore
             if (t.TradeEstimate.Tier > 0) DrawPriceButton(t.Element.Address.ToString("x"), r, t.Price, t.TradeEstimate);
         }
 
+        // From a pile only one or a few are taken: the best for you and the most valuable, not the whole list
         if (_corpseItems.Count > 0)
             DrawCorpseVerdict(_corpse.GetClientRect(),
-                _corpseItems.Where(t => t.Better).OrderByDescending(t => t.Rating.Points).Select(Name).ToList(),
+                _corpseItems.Where(t => t.Better).OrderByDescending(t => t.Rating.Points).Select(Name).Take(_corpseChoice ? 1 : 99).ToList(),
                 _corpseItems.Where(t => t.TradeEstimate.Tier > 0).OrderByDescending(t => t.TradeEstimate.Tier).ThenByDescending(t => t.TradeEstimate.Points)
-                    .Select(t => $"{Name(t)} {(t.TradeEstimate.PriceExalted is { } p ? $"(~{p:0.#} ex)" : t.TradeEstimate.Signs)}").ToList());
+                    .Select(t => $"{Name(t)} {(t.TradeEstimate.PriceExalted is { } p ? $"(~{p:0.#} ex)" : t.TradeEstimate.Signs)}").Take(_corpseChoice ? 2 : 99).ToList(), _corpseChoice);
         return;
 
         static string Name(CorpseItem t) => t.Data.DisplayName;
@@ -70,7 +73,7 @@ public partial class EquipmentCheckCore
     {
         var options = CurrentTradeOptions();
         var result = new List<CorpseItem>();
-        foreach (var (element, item) in Gear(window))
+        foreach (var (element, item) in Gear(window, _corpseChoice ? Pile : 12))
         {
             if (_reader.ReadGear(item) is not { } data) continue;
             var b = RateGear(item);
@@ -93,7 +96,9 @@ public partial class EquipmentCheckCore
         return price;
     }
 
-    private Element FindCorpse(IngameUIElements ui)
+    private const int Pile = 60; // items read at most from a window to take items from
+
+    private (Element Window, bool Choice) FindCorpse(IngameUIElements ui)
     {
         var screen = GameController.Window.GetWindowRectangleTimeCache;
         var known = new Element[] { ui.InventoryPanel, ui.StashElement, ui.GuildStashElement, ui.PurchaseWindow, ui.PurchaseWindowHideout, ui.SellWindow, ui.SellWindowHideout, ui.TradeWindow,
@@ -114,11 +119,17 @@ public partial class EquipmentCheckCore
             _windowsChecked[child.Address] = (attempts + 1, now);
             var r = child.GetClientRect();
             if (r.Width < 200 || r.Height < 200 || r.Width > screen.Width * 0.9f && r.Height > screen.Height * 0.9f) continue;
-            if (IsCorpse(Gear(child))) return child;
+            var parts = Gear(child, Pile);
+            if (IsCorpse(parts)) return (child, false);
+            if (parts.Count >= 2 && IsChoice(child)) return (child, true);
         }
 
-        return null;
+        return (null, false);
     }
+
+    // "Take 1 item": only the English client is understood, like everywhere Path of Building is involved
+    private static bool IsChoice(Element window) =>
+        window.FindChildRecursive("Take ", true)?.TextNoTags is { } text && System.Text.RegularExpressions.Regex.IsMatch(text.Trim(), @"^Take \d+ items?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     // Two to ten items, each kind at most once, only rings and weapons twice: no vendor and no stash looks like this
     private bool IsCorpse(List<(Element Element, Entity Item)> parts)
@@ -128,13 +139,13 @@ public partial class EquipmentCheckCore
         return slotIds.All(p => p != null) && slotIds.Distinct().Count() >= 2 && slotIds.GroupBy(p => p).All(g => g.Count() == 1 || g.Count() == 2 && (g.Key == "Ring1" || GearLogic.IsWeaponSlot(g.Key)));
     }
 
-    /// <summary>All visible gear in a window. Limited, so large windows do not slow the game down.</summary>
-    private static List<(Element Element, Entity Item)> Gear(Element window)
+    /// <summary>All visible gear in a window, up to one more than <paramref name="most"/>. Limited, so large windows do not slow the game down.</summary>
+    private static List<(Element Element, Entity Item)> Gear(Element window, int most = 12)
     {
         var result = new List<(Element, Entity)>();
         var pending = new Queue<(Element Element, int Deep)>();
         pending.Enqueue((window, 0));
-        for (var n = 0; pending.Count > 0 && n < 500 && result.Count <= 12; n++)
+        for (var n = 0; pending.Count > 0 && n < 500 + 20 * most && result.Count <= most; n++)
         {
             var (e, depth) = pending.Dequeue();
             if (e.Type == ElementType.InventoryItem)

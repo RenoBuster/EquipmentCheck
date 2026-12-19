@@ -71,7 +71,7 @@ public class GearSettings
     [Menu("Mark other vendor tabs that contain matching items")]
     public ToggleNode VendorTabs { get; set; } = new(true);
 
-    [Menu("Rate the gear in a Corpse window", "Marks what is an upgrade for you and what other players might buy. The $ signs are an estimate, the Price button shows real listings.")]
+    [Menu("Rate the gear in a Corpse window", "Also in windows where you take items from a pile, such as War Provisions. Marks what is an upgrade for you and what other players might buy. The $ signs are an estimate, the Price button shows real listings.")]
     public ToggleNode Corpse { get; set; } = new(true);
 
     [Menu("Show the rating as a number")]
