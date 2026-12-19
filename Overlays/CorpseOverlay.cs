@@ -27,6 +27,7 @@ public partial class EquipmentCheckCore
     private bool _corpseChoice; // a pile to take items from, not a corpse
     private long _corpseLogged; // the window whose items were written to the log
     private long _corpseLast; // the window found last: looked at again without waiting, it may open again any moment
+    private readonly HashSet<long> _windowsReported = []; // windows with gear that were not recognised, written to the log once
     private List<CorpseItem> _corpseItems = [];
     private int _corpseRead = -1;
 
@@ -133,6 +134,7 @@ public partial class EquipmentCheckCore
             if (!child.IsVisible)
             {
                 _windowsChecked.Remove(child.Address); // check again next time it opens
+                _windowsReported.Remove(child.Address);
                 continue;
             }
 
@@ -144,7 +146,10 @@ public partial class EquipmentCheckCore
             if (r.Width < 200 || r.Height < 200 || r.Width > screen.Width * 0.9f && r.Height > screen.Height * 0.9f) continue;
             var parts = Gear(child, Pile);
             if (IsCorpse(parts)) return (child, false);
-            if (parts.Count >= 2 && IsChoice(child)) return (child, true);
+            // The window found before is the same kind when it opens again, even if its line now reads differently
+            if (parts.Count >= 2 && (IsChoice(child) || child.Address == _corpseLast)) return (child, true);
+            if (parts.Count >= 2 && _windowsReported.Add(child.Address))
+                LogMessage($"Window with {parts.Count} items not recognised at {child.PathFromRoot}, its line: \"{child.FindChildRecursive("Take ", true)?.TextNoTags ?? "none"}\"");
         }
 
         return (null, false);
