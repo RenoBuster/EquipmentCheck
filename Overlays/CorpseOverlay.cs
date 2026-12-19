@@ -26,6 +26,7 @@ public partial class EquipmentCheckCore
     private Element _corpse;
     private bool _corpseChoice; // a pile to take items from, not a corpse
     private long _corpseLogged; // the window whose items were written to the log
+    private long _corpseLast; // the window found last: looked at again without waiting, it may open again any moment
     private List<CorpseItem> _corpseItems = [];
     private int _corpseRead = -1;
 
@@ -33,7 +34,7 @@ public partial class EquipmentCheckCore
     {
         if (!IsOpen(_corpse))
         {
-            _corpse = null;
+            if (_corpse != null) ForgetCorpse("closed");
             _corpseItems = [];
             if (_corpseSearchClock.IsRunning && _corpseSearchClock.ElapsedMilliseconds < 300) return;
             _corpseSearchClock.Restart();
@@ -50,6 +51,13 @@ public partial class EquipmentCheckCore
             ReadWorn();
             _corpseItems = ReadCorpse(_corpse);
             _corpseRead = _corpseItems.Count;
+            // The game may keep a closed window visible and only empty it. Then the next one has to be found anew
+            if (_corpseItems.Count == 0)
+            {
+                ForgetCorpse("empty");
+                return;
+            }
+
             if (_corpseLogged != _corpse.Address)
             {
                 // Once per window: what was read. Without it nobody can tell why nothing is marked
@@ -106,6 +114,13 @@ public partial class EquipmentCheckCore
 
     private const int Pile = 60; // items read at most from a window to take items from
 
+    private void ForgetCorpse(string why)
+    {
+        LogMessage($"{(_corpseChoice ? "Window to take items from" : "Corpse window")} {why}");
+        (_corpseLast, _corpse, _corpseLogged, _corpseItems) = (_corpse?.Address ?? 0, null, 0, []);
+        _windowsChecked.Remove(_corpseLast);
+    }
+
     private (Element Window, bool Choice) FindCorpse(IngameUIElements ui)
     {
         var screen = GameController.Window.GetWindowRectangleTimeCache;
@@ -123,7 +138,7 @@ public partial class EquipmentCheckCore
 
             // Check freshly opened windows immediately, permanently visible ones rarely
             var (attempts, lastOne) = _windowsChecked.GetValueOrDefault(child.Address);
-            if (attempts >= 5 && now - lastOne < 4000) continue;
+            if (attempts >= 5 && now - lastOne < 4000 && child.Address != _corpseLast) continue;
             _windowsChecked[child.Address] = (attempts + 1, now);
             var r = child.GetClientRect();
             if (r.Width < 200 || r.Height < 200 || r.Width > screen.Width * 0.9f && r.Height > screen.Height * 0.9f) continue;
