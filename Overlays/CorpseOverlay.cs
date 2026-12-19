@@ -125,12 +125,23 @@ public partial class EquipmentCheckCore
     private (Element Window, bool Choice) FindCorpse(IngameUIElements ui)
     {
         var screen = GameController.Window.GetWindowRectangleTimeCache;
-        var known = new Element[] { ui.InventoryPanel, ui.StashElement, ui.GuildStashElement, ui.PurchaseWindow, ui.PurchaseWindowHideout, ui.SellWindow, ui.SellWindowHideout, ui.TradeWindow,
-            ui.QuestRewardWindow, ui.SkillPanel, ui.TreePanel, ui.GemcuttingWindow, ui.RitualWindow, ui.HaggleWindow, ui.WorldMap }.Where(x => x != null).Select(x => x.Address).ToHashSet();
+        var known = new (string Name, Element Window)[]
+            {
+                ("inventory", ui.InventoryPanel), ("stash", ui.StashElement), ("guild stash", ui.GuildStashElement), ("vendor", ui.PurchaseWindow), ("vendor", ui.PurchaseWindowHideout),
+                ("selling", ui.SellWindow), ("selling", ui.SellWindowHideout), ("trade", ui.TradeWindow), ("quest reward", ui.QuestRewardWindow), ("skills", ui.SkillPanel),
+                ("passive tree", ui.TreePanel), ("gemcutting", ui.GemcuttingWindow), ("ritual", ui.RitualWindow), ("haggle", ui.HaggleWindow), ("world map", ui.WorldMap)
+            }.Where(x => x.Window is { Address: not 0 }).GroupBy(x => x.Window.Address).ToDictionary(g => g.Key, g => string.Join("/", g.Select(x => x.Name).Distinct()));
         var now = Environment.TickCount64;
         foreach (var child in ui.Children ?? [])
         {
-            if (child is not { Address: not 0 } || known.Contains(child.Address)) continue;
+            if (child is not { Address: not 0 }) continue;
+            // ExileCore2 may take the window found before for one of its own after it was opened once. It is still ours
+            if (known.TryGetValue(child.Address, out var knownAs))
+            {
+                if (child.Address != _corpseLast) continue;
+                if (child.IsVisible && _windowsReported.Add(child.Address)) LogMessage($"The window found before is now known to ExileCore2 as the {knownAs} window, checked all the same");
+            }
+
             if (!child.IsVisible)
             {
                 _windowsChecked.Remove(child.Address); // check again next time it opens
@@ -148,6 +159,8 @@ public partial class EquipmentCheckCore
             if (IsCorpse(parts)) return (child, false);
             // The window found before is the same kind when it opens again, even if its line now reads differently
             if (parts.Count >= 2 && (IsChoice(child) || child.Address == _corpseLast)) return (child, true);
+            if (child.Address == _corpseLast && parts.Count < 2 && _windowsReported.Add(child.Address))
+                LogMessage($"The window found before is open again at {child.PathFromRoot}, but only {parts.Count} items are visible in it");
             if (parts.Count >= 2 && _windowsReported.Add(child.Address))
                 LogMessage($"Window with {parts.Count} items not recognised at {child.PathFromRoot}, its line: \"{child.FindChildRecursive("Take ", true)?.TextNoTags ?? "none"}\"");
         }
