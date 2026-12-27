@@ -127,7 +127,8 @@ end
 local function words(text) return function() return { text = text } end end
 
 local function exposure()
-	return { onEnemy("FireExposure", "BASE", 20), onEnemy("ColdExposure", "BASE", 20), onEnemy("LightningExposure", "BASE", 20) }
+	-- -30% to the Resistance, as poe2db.tw and the engine since 0.28.0 have it.
+	return { onEnemy("FireExposure", "BASE", 30), onEnemy("ColdExposure", "BASE", 30), onEnemy("LightningExposure", "BASE", 30) }
 end
 
 -- Players possessed by an animal spirit, from the glossary. The animals that come along are not counted.
@@ -458,10 +459,12 @@ M.lines = {
 		local hits = number(output.TotalNumberOfHits)
 		if hits <= 0 then return nil end
 		local extra = value / (100 - value)
-		-- Who cannot take a single hit would seem to live five times as long with one more.
+		-- One more hit on average, but a toss of a coin: the hardest hit you survive stays as it is. Who cannot take a
+		-- single hit would seem to live five times as long.
 		local whole, own = number(output.TotalEHP) / hits * extra, number(output.TotalEHP)
 		return {
-			adds = { pool = math.min(whole, own) }, average = true, why = ("you survive %s on average, however hard it is"):format(extra == 1 and "one more hit" or ("%g more hits"):format(round(extra * 10) / 10)),
+			adds = { pool = math.min(whole, own) }, average = true, upTo = 1,
+			estimate = ("you survive %s on average, however hard it is; the hardest single hit you can take stays the same"):format(extra == 1 and "one more hit" or ("%g more hits"):format(round(extra * 10) / 10)),
 			note = whole > own and "Counted as no more than double, because a single hit of this enemy kills you otherwise." or nil,
 		}
 	end },
@@ -656,6 +659,13 @@ M.silent = {
 	{ "^Hits against you have ([%d%.]+)%% reduced Critical Hit Chance while you are Chilled$", function(value)
 		return { mods = { onEnemy("CritChance", "INC", -value) }, situation = "while you are Chilled" }
 	end },
+	-- The original reads these two, but no number of it shows them.
+	{ "^Minions Revive ([%d%.]+)%% slower$", function(value)
+		return { text = ("A drawback: minions that died are back after %.1f seconds instead of %g. It costs nothing as long as they live."):format(effects.REVIVE_TIME / (1 - value / 100), effects.REVIVE_TIME) }
+	end },
+	{ "^Minions Revive ([%d%.]+)%% faster$", function(value)
+		return { text = ("Minions that died are back after %.1f seconds instead of %g."):format(effects.REVIVE_TIME / (1 + value / 100), effects.REVIVE_TIME) }
+	end },
 }
 
 local silentWords = {
@@ -797,6 +807,8 @@ end
 -- special stands above what is general. The last value says that a line is only a part of another one.
 for _, entry in ipairs({
 	{ "^Used when ", "It goes off by itself then.", true },
+	{ "increased Archon Buff duration$", "Your Archon Buffs last longer, if a skill or a passive gives you one." },
+	{ "^Incubating a new Modifier on drop$", "A placeholder: the item you find has another modifier here. Choose it with \"Edit text\"." },
 	{ "^Effect is not removed when", "It goes on although you are full already.", true },
 	{ "Chance to gain a charge when you kill", "It is ready again sooner against groups." },
 	{ "^Energy Shield Recharge starts on use", "Your Energy Shield starts to come back at once." },
@@ -804,6 +816,7 @@ for _, entry in ipairs({
 	{ "Perfect Timing window", "Skills with Perfect Timing are easier to hit." },
 	{ "^No Mana Recovery", "It gives no Mana.", true },
 	{ "^Requires no charge to use", "You can use it at any time, but it only does as much as it has charges.", true },
+	{ "^Cannot be used more than once per second", "At most once a second, however many charges it has.", true },
 	{ "^Gains %([%d%-]+%) Charges when you use a skill per", "Skills that cost Life fill it up." },
 	{ "^Mana Recovery from Flasks can Overflow", "Your Mana can go up to half again of its maximum." },
 	{ "^Lose 50%% of current Runic Ward", "Turns half of your Runic Ward into twice as much Guard for 10 seconds. Runic Ward is not in these numbers." },

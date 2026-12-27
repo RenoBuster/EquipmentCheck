@@ -208,10 +208,6 @@ M.translations = {
 	-- Kaom's Heart, Wulfsbane
 	{ pattern = "^Intimidate enemies when they Hit you$", make = function() return intimidate { situation = "after the enemy has hit you" } end },
 	{ pattern = "^Intimidate Enemies on Block for [%d%.]+ seconds$", make = function() return intimidate { situation = "after you have blocked" } end },
-	{ -- Veilpiercer
-		pattern = "^([%d%.]+)%% increased Damage with Hits against targets in your Presence$",
-		make = function(value) return { lines = { value .. "% increased Damage with Hits" }, situation = "while the enemy is in your Presence" } end,
-	},
 	-- Headhunter, The Flesh Poppet
 	{ pattern = "^When you kill a Rare monster, you gain its Modifiers for %d+ seconds$", make = function() return { pool = "monster", unit = "Rare monsters killed in the past minute", note = "Nothing of it against a boss that stands alone." } end },
 	{ pattern = "^Copy a random Modifier from each enemy in your Presence when", make = function() return { pool = "monster", each = 1, unit = "enemies with a Modifier in your Presence", note = "Lasts 30 seconds, or until you shapeshift again." } end },
@@ -329,10 +325,10 @@ M.translations = {
 		pattern = "^[%d%.]+%% chance to Sunder Fully Broken Armour on hit$",
 		make = function() return { direct = { onEnemy("PhysicalDamageTaken", "INC", 25, ModFlag.Hit) }, situation = "once the enemy's Armour is Sundered" } end,
 	},
-	-- Blessed Bonds. Exposure lasts 4 seconds. The engine counts it as -20% to the Resistance (poe2db.tw: 30%), less on bosses.
-	{ pattern = "^Inflict Cold Exposure on Igniting an Enemy$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("ColdExposure", "BASE", 20) }, share = atLeastOnce(output, number(output.IgniteChance), 4), why = "how often you Ignite" } end },
-	{ pattern = "^Inflict Fire Exposure on Shocking an Enemy$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("FireExposure", "BASE", 20) }, share = atLeastOnce(output, number(output.ShockChance), 4), why = "how often you Shock" } end },
-	{ pattern = "^Inflict Lightning Exposure on Critical Hit$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("LightningExposure", "BASE", 20) }, share = atLeastOnce(output, number(output.CritChance), 4), why = "how often you crit" } end },
+	-- Blessed Bonds. Exposure lasts 4 seconds and gives -30% to the Resistance (poe2db.tw; the engine since 0.28.0), less on bosses.
+	{ pattern = "^Inflict Cold Exposure on Igniting an Enemy$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("ColdExposure", "BASE", 30) }, share = atLeastOnce(output, number(output.IgniteChance), 4), why = "how often you Ignite" } end },
+	{ pattern = "^Inflict Fire Exposure on Shocking an Enemy$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("FireExposure", "BASE", 30) }, share = atLeastOnce(output, number(output.ShockChance), 4), why = "how often you Shock" } end },
+	{ pattern = "^Inflict Lightning Exposure on Critical Hit$", make = function(output) return not playerHits() and { nothing = NO_HITS } or { direct = { onEnemy("LightningExposure", "BASE", 30) }, share = atLeastOnce(output, number(output.CritChance), 4), why = "how often you crit" } end },
 	{ -- Brutus' Lead Sprinkler
 		pattern = "^Hits with this Weapon have ([%d%.]+)%% chance to Trigger Molten Shower per 25 Strength$",
 		make = function(chance, output)
@@ -395,7 +391,6 @@ M.translations = {
 			return { lines = { ("+%d to Armour"):format(value * count) }, why = count .. " Undead minions in this build", note = "Less while some of them are dead." }
 		end,
 	},
-	{ pattern = "^Minions Revive ([%d%.]+)%% slower$", make = function(value) return { text = ("A drawback: minions that died are back after %.1f seconds instead of %g. It costs nothing as long as they live."):format(M.REVIVE_TIME * (1 + value / 100), M.REVIVE_TIME) } end },
 	{ -- Umbilicus Immortalis
 		pattern = "^Undead Minions cannot be killed$",
 		make = function(_, count)

@@ -201,7 +201,11 @@ local function buildXml(params, notes)
 	local nodes, sets, unknown = { }, { { }, { } }, { }
 	for _, id in ipairs(params.passives or { }) do
 		local node = nodeOf(id, version)
-		if node and tree.nodes[node] then
+		-- Rewards of quests are points as well. Where the player had a choice the game does not say which one it was: left out
+		local reward = tostring(id):lower():match("^questflag")
+		if reward and not (node and tree.nodes[node] and not tree.nodes[node].options) then
+			node = nil
+		elseif node and tree.nodes[node] then
 			nodes[#nodes + 1] = node
 			local set = params.weaponSets and tonumber(params.weaponSets[id])
 			if set == 1 or set == 2 then table.insert(sets[set], node) end
