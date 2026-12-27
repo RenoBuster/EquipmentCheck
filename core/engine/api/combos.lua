@@ -360,6 +360,21 @@ local function without(groups, run)
 	return result
 end
 
+-- A weapon tried in the main hand takes the off-hand away, unless the engine's list of weapon kinds says it is held
+-- in one hand. The Sceptre is missing there (it has no weapon data), so trying one on drops the Focus or shield
+-- next to it, which the game does not. For the time of such a calculation the list gets what the item itself says.
+-- Nothing else reads this entry: only weapons with weapon data are looked up in it otherwise.
+local function oneHanded(override, run)
+	local item = override and override.repItem
+	local kind = item and item.base and item.base.type
+	if not kind or data.weaponTypeInfo[kind] or not (item.base.tags and item.base.tags.onehand) then return run() end
+	data.weaponTypeInfo[kind] = { oneHand = true, melee = false, label = kind }
+	local ok, result = pcall(run)
+	data.weaponTypeInfo[kind] = nil
+	if not ok then error(result, 0) end
+	return result
+end
+
 -- The engine's what-if calculator, with ComboDPS added to every output it returns. Builds
 -- without a combo or an army get the engine's numbers as they are.
 function api.calculator()
@@ -368,7 +383,7 @@ function api.calculator()
 	if not dps and not army then
 		return function(override, ...)
 			local extra = { ... }
-			return without(grantedBy(override), function() return calcFunc(override, unpack(extra)) end)
+			return without(grantedBy(override), function() return oneHanded(override, function() return calcFunc(override, unpack(extra)) end) end)
 		end, baseOutput
 	end
 	baseOutput.ComboDPS, baseOutput.ArmyDPS, baseOutput.ArmyBestDPS = dps, army, api.armyBestDPS()
@@ -376,7 +391,7 @@ function api.calculator()
 	return function(override, ...)
 		local extra = { ... }
 		return without(grantedBy(override), function()
-			local output = calcFunc(override, unpack(extra))
+			local output = oneHanded(override, function() return calcFunc(override, unpack(extra)) end)
 			if dps then output.ComboDPS = bestDPS(override) or 0 end
 			if army then
 				local now, best, tough, mana = api.armyWhatIf(override, output)

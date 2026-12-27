@@ -100,13 +100,31 @@ function apply.const(change)
 	return done > 0, reason
 end
 
+-- A value in a row of levels; "cost.Mana" reaches into the cost of a level.
+local function valueAt(row, key)
+	if type(key) ~= "string" then return row[key] end
+	local value = row
+	for part in key:gmatch("[^%.]+") do value = type(value) == "table" and value[part] or nil end
+	return value
+end
+local function setValueAt(row, key, value)
+	if type(key) ~= "string" then
+		row[key] = value
+		return
+	end
+	local parts = { }
+	for part in tostring(key):gmatch("[^%.]+") do parts[#parts + 1] = part end
+	for index = 1, #parts - 1 do row = row[parts[index]] end
+	row[parts[#parts]] = value
+end
+
 -- A value per gem level, known at one or two levels. In between, the relation of new to old is
 -- interpolated, so the skill keeps the way it grows.
---   { skill, level = "cooldown" | "baseMultiplier" | ..., points = { { level, old, new }, ... } }          on the gem itself
+--   { skill, level = "cooldown" | "baseMultiplier" | "cost.Mana" | ..., points = { { level, old, new }, ... } }   on the gem itself
 --   { skill, set, level = "baseMultiplier", points = ... }                                               on one part of the skill
 --   { skill, set, stat = "spell_minimum_base_fire_damage", points = ... }                                 a damage table
 -- `scale` converts the written number into the stored one (0.01 for percentages of attack damage),
--- `whole` rounds down to whole numbers.
+-- `whole` rounds down to whole numbers, `round` to the nearest one.
 function apply.level(change)
 	local effect = data.skills[change.skill]
 	if not effect then return false, "the skill does not exist in this data" end
@@ -124,7 +142,7 @@ function apply.level(change)
 		local isOld, isNew = true, true
 		for _, point in ipairs(points) do
 			local row = levels[point[1]] or levels[1]
-			local value = row and row[key]
+			local value = row and valueAt(row, key)
 			if not value then return end
 			local old, new = point[2] * scale, point[3] * scale
 			if math.abs(value - old) > math.abs(old) * 0.01 + 1e-6 then isOld = false end
@@ -133,9 +151,9 @@ function apply.level(change)
 		if isNew then reason = "the data already has the new value" end
 		if not isOld or isNew then return end
 		for level, row in pairs(levels) do
-			if type(level) == "number" and row[key] then
-				local value = row[key] * ratio(level)
-				row[key] = change.whole and math.floor(value + 0.0001) or value
+			if type(level) == "number" and valueAt(row, key) then
+				local value = valueAt(row, key) * ratio(level)
+				setValueAt(row, key, change.whole and math.floor(value + 0.0001) or change.round and math.floor(value + 0.5) or value)
 			end
 		end
 		done = done + 1
@@ -206,6 +224,75 @@ function apply.field(change)
 	if not near(target[change.field], change.was) then return false, "the old value is not there" end
 	target[change.field] = change.value
 	return true
+end
+
+-- What the quality of a gem gives: { skill, quality = { stat, per quality }, was = { stat, per quality } }
+function apply.quality(change)
+	local effect = data.skills[change.skill]
+	if not effect then return false, "the skill does not exist in this data" end
+	for index, pair in ipairs(effect.qualityStats or { }) do
+		if pair[1] == change.quality[1] and near(pair[2], change.quality[2]) then return false, "the data already has the new value" end
+		if pair[1] == change.was[1] and near(pair[2], change.was[2]) then
+			effect.qualityStats[index] = { change.quality[1], change.quality[2], pair[3] }
+			return true
+		end
+	end
+	return false, "the old value is not there"
+end
+
+-- The wording or range of an item modifier: { affix = id, was = "(8-12)% increased Fire Damage", value = "(12-14)% increased Fire Damage" }
+function apply.affix(change)
+	local entry = data.itemMods and data.itemMods.Item and data.itemMods.Item[change.affix]
+	if not entry then return false, "the modifier does not exist in this data" end
+	for index, line in ipairs(entry) do
+		if line == change.value then return false, "the data already has the new value" end
+		if line == change.was then
+			entry[index] = change.value
+			return true
+		end
+	end
+	return false, "the old value is not there"
+end
+
+-- A line of a passive in every passive tree that is loaded, read again at once:
+--   { passive = id, was = old line, value = new line }      changes a line
+--   { passive = id, was = old line }                         takes it out
+--   { passive = id, after = line, value = new line }         adds one after a line that has to be there
+local function trees()
+	local found = { }
+	for _, tree in pairs(__mainObject__ and __mainObject__.main and __mainObject__.main.tree or { }) do
+		if type(tree) == "table" and tree.nodes then found[#found + 1] = tree end
+	end
+	return found
+end
+function apply.passive(change)
+	local done, reason = 0, "the passive does not exist in this data"
+	for _, tree in ipairs(trees()) do
+		local node = tree.nodes[change.passive]
+		if node and node.sd then
+			local at, has
+			for index, line in ipairs(node.sd) do
+				if line == (change.was or change.after) then at = index end
+				if change.value and line == change.value then has = true end
+			end
+			if has then
+				reason = "the passive already has the new line"
+			elseif not at then
+				reason = "the old line is not there"
+			else
+				if change.after then
+					table.insert(node.sd, at + 1, change.value)
+				elseif change.value then
+					node.sd[at] = change.value
+				else
+					table.remove(node.sd, at)
+				end
+				tree:ProcessStats(node)
+				done = done + 1
+			end
+		end
+	end
+	return done > 0, reason
 end
 
 -- A switch on the Config tab that stands for a fixed amount: { option = var, was = 20, value = 30 }
@@ -285,6 +372,9 @@ local function installWordings()
 end
 
 local function kindOf(change)
+	if change.passive then return "passive" end
+	if change.affix then return "affix" end
+	if change.quality then return "quality" end
 	if change.map then return "stat" end
 	if change.drop then return "drop" end
 	if change.option then return "option" end

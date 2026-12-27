@@ -24,11 +24,34 @@
 --       kind "armour"     makes nearby minions count as frozen
 --       kind "roar"       every frozen minion next to the target does `damage`
 --       kind "fallen"     does `damage` per fallen minion
+--   shocks       list of { perSecond, chance (0 to 1 per hit), effect (% increased damage taken), duration }
 -- }
--- rules = { perMinionCooldown, uses = command uses per second, playerDetonates, canSacrifice, reviveTime, share = part of the extra hits that reach the target }
+-- rules = { perMinionCooldown, uses = command uses per second, playerDetonates, canSacrifice, reviveTime, share = part of the extra hits that reach the target,
+--   noShock, taken = % increased damage the target takes already }
 local M = { }
 
 local huge, max, min, floor = math.huge, math.max, math.min, math.floor
+
+-- How much more damage a target takes that the army goes on hitting, because some of the hits Shock it.
+-- Only the strongest Shock counts at a time. A Shock holds if at least one hit within its duration inflicted it.
+function M.shock(units, counts, rules)
+	local sources = { }
+	for i, unit in ipairs(units) do
+		for _, shock in ipairs((counts[i] or 0) > 0 and not rules.noShock and unit.shocks or { }) do
+			local hits = counts[i] * shock.perSecond * shock.duration
+			if shock.chance > 0 and hits > 0 then sources[#sources + 1] = { effect = shock.effect, up = 1 - (1 - min(shock.chance, 1)) ^ hits } end
+		end
+	end
+	if #sources == 0 then return nil end
+	table.sort(sources, function(a, b) return a.effect > b.effect end)
+	local average, without = 0, 1
+	for _, source in ipairs(sources) do
+		average = average + source.effect * source.up * without
+		without = without * (1 - source.up)
+	end
+	local taken = 1 + (rules.taken or 0) / 100
+	return { uptime = 1 - without, effect = average / (1 - without), factor = (taken + average / 100) / taken }
+end
 
 function M.evaluate(units, counts, rules)
 	local result = { basic = 0, extra = 0, commands = { }, usesPerSecond = 0, lost = 0, mana = 0 }
@@ -154,6 +177,12 @@ function M.evaluate(units, counts, rules)
 	for _, entry in ipairs(result.commands) do result.commandDPS = result.commandDPS + entry.dps end
 	result.near = near
 	result.dps = result.basic + result.extra + result.commandDPS - result.lost
+	result.shock = M.shock(units, counts, rules)
+	if result.shock then
+		local factor = result.shock.factor
+		for _, key in ipairs({ "basic", "extra", "commandDPS", "lost", "dps" }) do result[key] = result[key] * factor end
+		for _, entry in ipairs(result.commands) do entry.dps = entry.dps * factor end
+	end
 	return result
 end
 

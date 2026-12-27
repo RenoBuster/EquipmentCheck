@@ -370,6 +370,21 @@ await Group("core", async () =>
         Test("spectres count once their monster is known", unseen.Model is { UnknownSummons: null } m && m.Damage > without * 1.1, $"{without:0} damage, then {unseen.Model?.Damage:0}");
     }
 
+    // Release 0.28 of Path of Building lost the attack speed of Raging Spirits, core/engine/minion_damage.lua brings it back. 0.28.0 stopped at skills like Spiralling Conspiracy
+    var only = (JObject)sample.DeepClone();
+    ((JArray)only["gems"]).RemoveAt(0); // leaves Raging Spirits and the Flame Wall they come from
+    using (var single = new PobCalculator(Path.Join(root, "pob"), m => Console.WriteLine("       " + m)))
+    {
+        single.Character(only, "spirits", "gems");
+        await Until(() => single.Model != null || single.State == PobCalculator.CoreState.Error);
+        Test("Raging Spirits attack at their full speed", single.Model?.Damage is > 400 and < 600, $"{single.Model?.Damage:0} damage, a quarter less without their speed");
+        only = (JObject)only.DeepClone();
+        only["gems"] = new JArray(new JObject { ["id"] = "Metadata/Items/Gems/SkillGemSpiralingConspiracy", ["level"] = 8, ["quality"] = 0, ["supports"] = new JArray() });
+        single.Character(only, "brought along", "gems2");
+        await Until(() => single.UpToDate || single.State == PobCalculator.CoreState.Error);
+        Test("a skill that brings others along does not stop the calculation", single.State != PobCalculator.CoreState.Error && single.Model is { Skill: "Spiralling Conspiracy", Damage: > 0 }, $"{single.Model?.Skill}, {single.Model?.Damage:0} {single.Error}");
+    }
+
     var uniqueClock = Stopwatch.StartNew();
     var uniques = new PobUniques();
     Test("every unique is measured", await Until(() => { uniques.Update((slot, fresh, old) => core.Fetch(slot, fresh, old, later: true), core.Uniques(), worn, "sample", "a"); return uniques.Pending == 0; }, 300), $"{uniqueClock.Elapsed.TotalSeconds:0} s");

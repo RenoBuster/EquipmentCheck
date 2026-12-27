@@ -150,12 +150,14 @@ end
 local rateAsEngine
 
 local function rate(unit, index, part, override, lines)
-	return minionDamage.withFittingSupports(function()
-		-- Spectres and tamed beasts by the rule of patch 1.0, see minion_damage.lua.
-		if unit.monster then
-			return minionDamage.during(build.calcsTab.calcs, function() return rateAsEngine(unit, index, part, override, lines) end)
-		end
-		return rateAsEngine(unit, index, part, override, lines)
+	return minionDamage.withLostAttackSpeed(function()
+		return minionDamage.withFittingSupports(function()
+			-- Spectres and tamed beasts by the rule of patch 1.0, see minion_damage.lua.
+			if unit.monster then
+				return minionDamage.during(build.calcsTab.calcs, function() return rateAsEngine(unit, index, part, override, lines) end)
+			end
+			return rateAsEngine(unit, index, part, override, lines)
+		end)
 	end)
 end
 
@@ -295,7 +297,12 @@ local function rateUnit(unit, override, lines, known, texts)
 							if result.life then result.resist, result.survives = resist, (result.life + (number(output.EnergyShield) or 0)) / math.max((1 - resist / 100) * taken, 0.01) end
 							result.spiritSkill = skill
 							local damage, dps = average(output), number(output.TotalDPS) or 0
-							abilities[#abilities + 1] = { name = grantedEffect.name, damage = damage, dps = dps, cooldown = number(output.Cooldown) or 0, pieces = SkillType.Grenade and grantedEffect.skillTypes[SkillType.Grenade] and math.max(number(output.ProjectileCount) or 1, 1) or 1,
+							-- Arc and the like: the chance of a hit to Shock and how strong the Shock is, both from the calculator.
+							local shock = (number(output.ShockChance) or 0) > 0 and (number(output.ShockDuration) or 0) > 0 and {
+								chance = output.ShockChance / 100 * (number(output.HitChance) or 100) / 100, duration = output.ShockDuration,
+								effect = math.min(build.data.nonDamagingAilment.Shock.default * (number(output.ShockEffectMod) or 1), build.data.nonDamagingAilment.Shock.max),
+							} or nil
+							abilities[#abilities + 1] = { shock = shock, name = grantedEffect.name, damage = damage, dps = dps, cooldown = number(output.Cooldown) or 0, pieces = SkillType.Grenade and grantedEffect.skillTypes[SkillType.Grenade] and math.max(number(output.ProjectileCount) or 1, 1) or 1,
 								primed = stats.crushing_blow, detonates = SkillType.Detonator and grantedEffect.skillTypes[SkillType.Detonator] or false }
 						end
 					end
@@ -358,11 +365,11 @@ local function rateUnit(unit, override, lines, known, texts)
 				else
 					result.cooldownAttacks = result.cooldownAttacks or { }
 					-- Each grenade of a throw explodes on its own; the calculator shows one of them.
-					table.insert(result.cooldownAttacks, { name = name, damage = damage, uses = uses, pieces = ability.pieces })
+					table.insert(result.cooldownAttacks, { name = name, damage = damage, uses = uses, pieces = ability.pieces, shock = ability.shock })
 					if ability.detonates then result.detonates = (result.detonates or 0) + uses end
 				end
 			elseif ability.dps > result.basic * result.basicRate then
-				result.basic, result.basicRate, result.basicName = damage, uses, name
+				result.basic, result.basicRate, result.basicName, result.basicShock = damage, uses, name, ability.shock
 			end
 		end
 	end
@@ -370,6 +377,13 @@ local function rateUnit(unit, override, lines, known, texts)
 		result.extra = result.extra + math.max(attack.damage * attack.pieces - result.basic, 0) * attack.uses
 		result.extraOne = (result.extraOne or 0) + math.max(attack.damage - result.basic, 0) * attack.uses
 	end
+	local shocks = { }
+	local function shocking(shock, perSecond)
+		if shock and perSecond > 0 then shocks[#shocks + 1] = { perSecond = perSecond, chance = shock.chance, effect = shock.effect, duration = shock.duration } end
+	end
+	shocking(result.basicShock, result.basicRate)
+	for _, attack in ipairs(result.cooldownAttacks or { }) do shocking(attack.shock, attack.uses * attack.pieces) end
+	if #shocks > 0 then result.shocks = shocks end
 	-- What most of its damage comes from.
 	result.mainAttack = result.basicName
 	local most = result.basic * result.basicRate
@@ -396,6 +410,7 @@ local function rateUnit(unit, override, lines, known, texts)
 		end
 		result.bodies, result.kindred, result.free = bodies, false, 0
 		result.basicRate, result.extra, result.extraOne = result.basicRate * bodies, result.extra * bodies, (result.extraOne or 0) * bodies
+		for _, shock in ipairs(shocks) do shock.perSecond = shock.perSecond * bodies end
 	end
 	return result, env
 end
@@ -661,6 +676,8 @@ local function rulesFor(list, rated, env, ownSpeed, texts)
 		offerings = offerings, upkeep = upkeep, wall = texts.wall,
 		perMinionCooldown = true, uses = 1 / COMMAND_TIME * (1 + (speed + (ownSpeed or 0)) / 100) * math.max(1 - upkeep, 0), playerDetonates = playerDetonator(env) and true or false,
 		canSacrifice = sacrifice, reviveTime = REVIVE_TIME,
+		-- Shocked according to the Config tab: then it is in every number already.
+		noShock = env.enemyDB:Flag(nil, "Condition:Shocked") or false, taken = env.enemyDB:Sum("INC", nil, "DamageTaken"),
 	}
 end
 
@@ -863,6 +880,7 @@ api.register("army.get", function()
 		local info = rated[index]
 		-- With what a support adds for every kind of Undead minion in the army (Muster).
 		local boost = 1 + info.perType / 100 * result.types
+		if result.shock then boost = boost * result.shock.factor end
 		local alone, extra = info.basic * info.basicRate * boost, info.extra * boost
 		single = math.max(single, (alone + extra) / math.max(info.bodies or 1, 1))
 		for _, text in ipairs(info.left) do left[#left + 1] = unit.name .. ": " .. text end
@@ -967,6 +985,16 @@ api.register("army.get", function()
 			break
 		end
 	end
+	if result.shock then
+		local who, seen = { }, { }
+		for index, info in ipairs(rated) do
+			if info.shocks and counts[index] > 0 and not seen[list[index].name] then
+				seen[list[index].name] = true
+				who[#who + 1] = list[index].name
+			end
+		end
+		assumptions[#assumptions + 1] = s_format("%s Shocks the target, which then takes %.0f%% increased Damage from everyone. That holds %d%% of the time, from the calculator's chance per hit and the number of hits. It needs a target that lives for several seconds, such as a boss.", table.concat(who, " and "), result.shock.effect, math.floor(result.shock.uptime * 100 + 0.5))
+	end
 	if measured.stacks > 0 then assumptions[#assumptions + 1] = s_format("Puppet Master: %.1f stacks on average from your command uses (8 seconds each, values from poe2db).", measured.stacks) end
 	if measured.uptime > 0 then assumptions[#assumptions + 1] = s_format("Archon of Undeath: active %d%% of the time from your command uses (values from poe2db). A pause after it ends is not known and not counted.", math.floor(measured.uptime * 100 + 0.5)) end
 
@@ -1021,6 +1049,7 @@ api.register("army.get", function()
 		without("spirits", 0, spirits.magus and "Nobody casts, so there are no Raging Spirits" or "You cast nothing, so there are no Raging Spirits")
 	end
 	if swarm then without("swarm", 0, "You keep your distance, so Ravenous Swarm does nothing") end
+	if result.shock then variants[#variants + 1] = variant("The target is never Shocked", { noShock = true }) end
 	if thrown then variants[#variants + 1] = variant("Only one grenade of each throw hits the target", { onePiece = true }) end
 	if rules.wall then
 		local texts = copyRules(measured.texts)
@@ -1055,13 +1084,14 @@ api.register("army.get", function()
 			facts[#facts + 1] = { label = command.label .. ": cooldown in seconds", value = round(command.cooldown, 2), source = "calculator" }
 		end
 	end
-	local notIncluded = { "Zombies, Bone Constructs and other minions made from corpses, and your own damage.", "Ailments and poison.", "Effects that need a minion to have Revived Recently." }
+	local notIncluded = { "Zombies, Bone Constructs and other minions made from corpses, and your own damage.", "Damaging ailments, Chill and Freeze, and poison.", "Effects that need a minion to have Revived Recently." }
 	for _, text in ipairs(left) do notIncluded[#notIncluded + 1] = text end
 	return {
 		army = true, dps = result.dps, oneMinion = single, isMain = mainIsUnit(), units = api.array(rows), parts = api.array(parts),
 		usesPerSecond = round(result.usesPerSecond, 2), spirit = model.spirit(rated, counts), spiritFree = number(build.calcsTab.mainOutput.SpiritUnreserved),
 		manaPerSecond = round(result.mana, 1), manaRegen = round(number(build.calcsTab.mainOutput.ManaRegenRecovery) or number(build.calcsTab.mainOutput.ManaRegen) or 0, 1),
 		facts = api.array(facts), assumptions = api.array(assumptions), notIncluded = api.array(notIncluded), variants = api.array(variants),
+		shock = result.shock,
 		puppetMasterStacks = round(measured.stacks, 2), archonUptime = round(measured.uptime, 2),
 	}
 end)

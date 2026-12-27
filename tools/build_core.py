@@ -31,7 +31,8 @@ def needed(path, tree):
     name = path.rsplit('/', 1)[-1]
     ending = name.rsplit('.', 1)[-1].lower()
     if path.startswith('src/TreeData/'):
-        return path.split('/')[2] in (tree, 'legion') and ending in ('lua', 'json', 'txt')
+        # The calculation reads tree.lua. tree.json holds the same again
+        return path.split('/')[2] in (tree, 'legion') and ending in ('lua', 'json', 'txt') and name != 'tree.json'
     if path.startswith(('src/Assets/', 'src/Export/')):
         return False
     if path.startswith('runtime/lua/'):

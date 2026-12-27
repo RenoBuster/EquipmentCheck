@@ -35,7 +35,9 @@ def classes_of(text):
 
 
 def acts_of(source):
-    """From which level on how many passive points quests have given in total."""
+    """From which level on how many passive points quests have given in total. Path of Building left the list out with 0.27: then the known one stays."""
+    if not os.path.exists(f'{source}/src/Data/QuestRewards.lua'):
+        return json.loads(read(f'{ROOT}/Shared/passive-tree.json'))['acts']
     acts = {1: [1, 0]}
     for quest in re.findall(r'\n\t\{(.*?)\n\t\}', read(f'{source}/src/Data/QuestRewards.lua'), re.S):
         points = re.search(r'\["questPoints"\] = (\d+)', quest)
@@ -61,6 +63,9 @@ def main(source):
         start = re.search(r'\n\t\t\tclassesStart=\{(.*?)\n\t\t\t\}', node, re.S)
         if start:
             starts.update({x: int(number) for x in strings(start[1])})
+        # Rewards of quests: they cannot be allocated and are not connected to anything
+        if name and name[1].startswith('QuestFlag'):
+            continue
         flag = lambda x: f'\n\t\t\t{x}=true' in node
         kind = START if start or flag('isAscendancyStart') else KEYSTONE if flag('isKeystone') else NOTABLE if flag('isNotable') else SOCKET if flag('isJewelSocket') else SMALL
         nodes[int(number)] = [name[1] if name else '', kind, [int(x) for x in re.findall(r'\n\t{5}id=(\d+)', node)]]

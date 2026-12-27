@@ -28,6 +28,10 @@ CATEGORY = {
 }
 
 
+# Path of Building tells the kinds of shields apart since 0.28, the game and the trade site only know bucklers and other shields
+NAMES = {'Quarterstaff': 'Warstaff', 'Targe': 'Shield', 'Crest Shield': 'Shield', 'Tower Shield': 'Shield'}
+
+
 def read(path):
     with open(path, encoding='utf-8') as file:
         return file.read()
@@ -43,11 +47,7 @@ def base_tags(folder):
             if not kind or not tags:
                 continue
             t = frozenset(re.findall(r'(\w+) = true', tags.group(1)))
-            k = kind.group(1)
-            if k == 'Staff' and 'subType = "Warstaff"' in b:
-                k = 'Warstaff'
-            if k == 'Shield' and ('buckler' in t or 'subType = "Evasion"' in b and 'Buckler' in b[:400]):
-                k = 'Buckler'
+            k = NAMES.get(kind.group(1), kind.group(1))
             # "Grasping Mail" (armour with ring mods) is a one-off and would distort the list
             if k not in ('Ring', 'Amulet', 'Belt') and t & {'ring', 'amulet', 'belt'}:
                 continue
@@ -67,8 +67,7 @@ def base_values(folder):
             kind, name = re.search(r'\ttype = "([^"]+)"', b), re.search(r'\tname = "([^"]+)"', b)
             if not kind or not name or 'not_for_sale = true' in b or 'demigods = true' in b or 'runeforged = true' in b:
                 continue
-            k = kind.group(1)
-            k = 'Warstaff' if k == 'Staff' and 'subType = "Warstaff"' in b else 'Buckler' if k == 'Shield' and 'buckler = true' in b else k
+            k = NAMES.get(kind.group(1), kind.group(1))
             speed = number('AttackRateBase')
             values = [int(number('Armour')), int(number('Evasion')), int(number('EnergyShield')), int(number('PhysicalMin')), int(number('PhysicalMax')), round(1000 / speed) if speed else 0]
             if k not in CATEGORY or not any(values[:4]):

@@ -54,6 +54,35 @@ function M.withFittingSupports(work)
 	return unpack(results, 2)
 end
 
+-- Attack speed of a few minions that the data export of patch 1.0.1 lost (Path of Building 0.28.0 and
+-- 0.28.1): the line became a SkillData entry for `attackSpeedFinal` without a value, so it counts as 0.
+-- The values are the game's, named in the comment next to each line in src/Data/Minions.lua and
+-- src/Data/Spectres.lua (`active_skill_attack_speed_+%_final`), and Raging Spirits had theirs in 0.27.0.
+-- A value is only filled in where it is missing, and only while the army is calculated.
+local LOST_ATTACK_SPEED = {
+	SummonedRagingSpirit = 40, -- MonsterSummonedSkullFastAttack1
+	["Metadata/Monsters/Wolves/Wolf1"] = -10, -- MonsterAttackSpeedPenalties10
+	["Metadata/Monsters/Urchins/SlingUrchin1"] = -10,
+	["Metadata/Monsters/Wolves/RottenWolf1_"] = -10,
+}
+function M.withLostAttackSpeed(work)
+	local filled = { }
+	for name, value in pairs(LOST_ATTACK_SPEED) do
+		local minion = data.minions[name]
+		for _, entry in ipairs(minion and minion.modList or { }) do
+			local skillData = entry.name == "SkillData" and type(entry.value) == "table" and entry.value
+			if skillData and skillData.key == "attackSpeedFinal" and skillData.value == nil then
+				skillData.value = value
+				filled[#filled + 1] = skillData
+			end
+		end
+	end
+	local results = { pcall(work) }
+	for _, skillData in ipairs(filled) do skillData.value = nil end
+	if not results[1] then error(results[2], 0) end
+	return unpack(results, 2)
+end
+
 function M.during(calcs, work)
 	if M.installed then return work() end
 	local original = calcs.buildActiveSkillModList

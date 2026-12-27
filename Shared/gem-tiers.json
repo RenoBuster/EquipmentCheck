@@ -346,6 +346,7 @@
 "supportgembounty": 2,
 "supportgembrambleslam": 5,
 "supportgembreakingpin": 1,
+"supportgembreakposture": 3,
 "supportgembrink": 1,
 "supportgembrinktwo": 3,
 "supportgembrittlearmour": 3,
@@ -698,6 +699,7 @@
 "supportgemsalvo": 3,
 "supportgemsandcoated": 4,
 "supportgemsandstorm": 2,
+"supportgemscatteredfragments": 5,
 "supportgemscattershot": 1,
 "supportgemscattershottwo": 2,
 "supportgemsearingflame": 2,
@@ -749,6 +751,7 @@
 "supportgemthrillofthekill": 1,
 "supportgemthrillofthekilltwo": 3,
 "supportgemtireless": 1,
+"supportgemtoxicresidue": 3,
 "supportgemtwofold": 2,
 "supportgemunleash": 1,
 "supportgemunstableground": 1,
@@ -882,6 +885,13 @@
 "supportgemzenithtwo": "supportgemzenith"
 },
 "traits": {
+"skillgemabyssalpact": [
+"area",
+"minion",
+"physical",
+"repeatable",
+"spell"
+],
 "skillgemalchemistsboon": [
 "aura",
 "buff",
@@ -1255,11 +1265,19 @@
 "fire",
 "persistent"
 ],
+"skillgemascendancyqueensprocession": [
+"area",
+"attack",
+"buff",
+"persistent",
+"physical"
+],
 "skillgemascendancyredbladeforge": [
 "area",
 "attack",
 "duration",
 "fire",
+"melee",
 "trigger"
 ],
 "skillgemascendancyritualsacrifice": [
@@ -1918,6 +1936,7 @@
 "duration",
 "hazard",
 "payoff",
+"projectile",
 "trap",
 "trigger",
 "wind"
@@ -2107,6 +2126,7 @@
 ],
 "skillgemdetonate": [
 "detonator",
+"spell",
 "trap"
 ],
 "skillgemdetonatedead": [
@@ -3130,6 +3150,7 @@
 "strike"
 ],
 "skillgemkineticoverload": [
+"active_blocking",
 "area",
 "attack",
 "channelling",
@@ -5007,6 +5028,7 @@
 "melee"
 ],
 "skillgemweaponmastertriggeredbladepillar": [
+"area",
 "attack",
 "duration",
 "melee",
@@ -5287,6 +5309,7 @@
 "supportgembreachlordsamalgam": "Breachlord's Amalgam",
 "supportgembreachlordsrift": "Breachlord's Rift",
 "supportgembreakingpin": "Breaking Pin",
+"supportgembreakposture": "Break Posture",
 "supportgembrink": "Brink I",
 "supportgembrinktwo": "Brink II",
 "supportgembrittlearmour": "Brittle Armour",
@@ -5739,6 +5762,7 @@
 "supportgemsalvo": "Salvo",
 "supportgemsandcoated": "Sand and Death",
 "supportgemsandstorm": "Sandstorm",
+"supportgemscatteredfragments": "Scattered Fragments",
 "supportgemscattershot": "Multishot I",
 "supportgemscattershottwo": "Multishot II",
 "supportgemscouringflame": "Scouring Flame",
@@ -5809,6 +5833,7 @@
 "supportgemthrillofthekill": "Thrill of the Kill I",
 "supportgemthrillofthekilltwo": "Thrill of the Kill II",
 "supportgemtireless": "Tireless",
+"supportgemtoxicresidue": "Toxic Residue",
 "supportgemtrickstersshard": "Trickster's Shard",
 "supportgemtulsavalanche": "Tul's Avalanche",
 "supportgemtulsstillness": "Tul's Stillness",
@@ -5916,6 +5941,9 @@
 ],
 "AscendancyHuntress3Notable7": [
 "skillgemascendancyritualsacrifice"
+],
+"AscendancyHuntress3Notable8": [
+"skillgemascendancyqueensprocession"
 ],
 "AscendancyMercenary1Notable9_": [
 "skillgemascendancysupportingfire"

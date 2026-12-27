@@ -30,7 +30,7 @@ public partial class GearReader
         var data = new JObject
         {
             ["level"] = c.Level,
-            ["passives"] = new JArray(c.Passives.Where(p => !p.StartsWith("QuestFlag", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)),
+            ["passives"] = new JArray(c.Passives.Order(StringComparer.Ordinal)),
             ["weaponSets"] = WeaponSets(build, c.Passives),
             ["class"] = ClassOf(Game.Player?.Path),
             ["ascendancy"] = string.IsNullOrEmpty(build?.Ascendancy) ? null : build.Ascendancy,
